@@ -10,7 +10,7 @@ Not every graph can be written in this format. The name of a predicate becomes t
 "
 Class {
 	#name : 'LDRdfXmlWriter',
-	#superclass : 'LDWriter',
+	#superclass : 'LDXmlWriter',
 	#instVars : [
 		'namespaces'
 	],
@@ -90,12 +90,6 @@ LDRdfXmlWriter >> namespaceOf: aPredicate [
 ]
 
 { #category : 'writing' }
-LDRdfXmlWriter >> referenceTo: aCharacter [
-
-	^ '&#x{1};' format: { (aCharacter asInteger printStringBase: 16) }
-]
-
-{ #category : 'writing' }
 LDRdfXmlWriter >> write: aGraphOrDataset [
 
 	| graph |
@@ -113,28 +107,6 @@ LDRdfXmlWriter >> write: aGraphOrDataset [
 		lf;
 		nextPutAll: '</rdf:RDF>';
 		lf
-]
-
-{ #category : 'writing' }
-LDRdfXmlWriter >> write: aString escaping: someCharacters [
-
-	aString do: [ :each |
-			(LDXmlReader isCharacter: each) ifFalse: [
-				LDError signal: 'XML has no way to write the character number ' , each asInteger printString ].
-			(each = Character cr or: [ someCharacters includes: each ])
-				ifTrue: [ stream nextPutAll: (self referenceTo: each) ]
-				ifFalse: [ stream nextPut: each ] ]
-]
-
-{ #category : 'writing' }
-LDRdfXmlWriter >> writeAttribute: aName value: aString [
-
-	stream
-		space;
-		nextPutAll: aName;
-		nextPutAll: '="'.
-	self write: aString escaping: '&<"'.
-	stream nextPut: $"
 ]
 
 { #category : 'writing' }

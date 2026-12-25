@@ -1,0 +1,131 @@
+"
+I test the four formats for the answer of a query.
+"
+Class {
+	#name : 'LDResultFormatTest',
+	#superclass : 'TestCase',
+	#category : 'RDF-Tests-SPARQL',
+	#package : 'RDF-Tests',
+	#tag : 'SPARQL'
+}
+
+{ #category : 'asserting' }
+LDResultFormatTest >> assertRoundTripOf: solutions in: aFormat [
+
+	| read |
+	read := aFormat read: (aFormat stringOf: solutions).
+	self assert: read variables equals: solutions variables.
+	self assert: read size equals: solutions size.
+	read rows with: solutions rows do: [ :one :other |
+			one with: other do: [ :term :expected |
+					(expected isNotNil and: [ expected isBlankNode ])
+						ifTrue: [ self assert: term isBlankNode ]
+						ifFalse: [ self assert: term equals: expected ] ] ]
+]
+
+{ #category : 'private' }
+LDResultFormatTest >> solutions [
+
+	| rows |
+	rows := {
+		        {
+			        'http://example.org/a?b=c&d' asIri.
+			        ('a "text", <with> & ' , String crlf , 'two lines') }.
+		        {
+			        LDBlankNode new.
+			        nil }.
+		        {
+			        nil.
+			        (LDLiteral string: 'chat' language: 'fr') }.
+		        {
+			        5.
+			        (LDLiteral lexical: '05' datatype: LDXsd integer) }.
+		        { 1.5. true }.
+		        { 'é😀'. '' } }.
+	^ LDSolutions
+		  variables: #( 'x' 'long_name' )
+		  rows: (rows collect: [ :row | row collect: [ :each | each ifNotNil: [ each asRdfTerm ] ] ])
+]
+
+{ #category : 'tests' }
+LDResultFormatTest >> testAsk [
+
+	{
+		LDResultFormat json.
+		LDResultFormat xml } do: [ :each |
+			self assert: (each read: (each stringOf: true)).
+			self deny: (each read: (each stringOf: false)) ]
+]
+
+{ #category : 'tests' }
+LDResultFormatTest >> testBrokenFiles [
+	"A broken answer gives a clear error and nothing else."
+
+	| damager random |
+	damager := LDDamager seed: 21.
+	{
+		LDResultFormat json.
+		LDResultFormat xml.
+		LDResultFormat tsv } do: [ :format |
+			| text |
+			text := format stringOf: self solutions.
+			300 timesRepeat: [
+					[ format read: (damager damage: text) ]
+						on: LDError
+						do: [ :error | self deny: error messageText isEmpty ] ] ]
+]
+
+{ #category : 'tests' }
+LDResultFormatTest >> testCsv [
+
+	self
+		assert: (LDResultFormat csv stringOf: (LDSolutions variables: #( 'x' 'y' ) rows: {
+						  {
+							  'http://a.org/' asIri.
+							  'a,b' asRdfTerm }.
+						  {
+							  nil.
+							  'say "a"' asRdfTerm } }))
+		equals: (String crlf join: { 'x,y'. 'http://a.org/,"a,b"'. ',"say ""a"""'. '' }).
+	self should: [ LDResultFormat csv read: 'x' ] raise: LDError
+]
+
+{ #category : 'tests' }
+LDResultFormatTest >> testFind [
+
+	self assert: (LDResultFormat forFileName: 'answer.srx') name equals: LDResultFormat xml name.
+	self
+		assert: (LDResultFormat forMediaType: 'application/sparql-results+json; charset=utf-8') name
+		equals: LDResultFormat json name.
+	self should: [ LDResultFormat forMediaType: 'image/png' ] raise: LDError
+]
+
+{ #category : 'tests' }
+LDResultFormatTest >> testNoSolutions [
+
+	{
+		LDResultFormat json.
+		LDResultFormat xml.
+		LDResultFormat tsv } do: [ :each | self assertRoundTripOf: (LDSolutions variables: #( 'a' ) rows: #(  )) in: each ]
+]
+
+{ #category : 'tests' }
+LDResultFormatTest >> testRoundTrip [
+
+	{
+		LDResultFormat json.
+		LDResultFormat xml.
+		LDResultFormat tsv } do: [ :each | self assertRoundTripOf: self solutions in: each ]
+]
+
+{ #category : 'tests' }
+LDResultFormatTest >> testSameNodeKeepsItsName [
+	"Also in what is read: one label is one node."
+
+	| node read |
+	node := LDBlankNode new.
+	read := LDResultFormat json read: (LDResultFormat json stringOf: (LDSolutions variables: #( 'a' 'b' ) rows: { {
+					          node.
+					          node } })).
+	self assert: (read first at: #a) equals: (read first at: #b)
+]

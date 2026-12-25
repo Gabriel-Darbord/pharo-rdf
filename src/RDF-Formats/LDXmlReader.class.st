@@ -184,6 +184,14 @@ LDXmlReader >> kind [
 	^ kind
 ]
 
+{ #category : 'accessing' }
+LDXmlReader >> languageAttribute [
+	"The value of xml:lang, or nil."
+
+	attributes keysAndValuesDo: [ :each :value | (each isLocal: 'lang' in: self class xmlNamespace) ifTrue: [ ^ value ] ].
+	^ nil
+]
+
 { #category : 'entities' }
 LDXmlReader >> maxExpanded [
 	"How many characters all entities together can become."

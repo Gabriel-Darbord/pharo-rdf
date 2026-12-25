@@ -18,7 +18,11 @@ LDW3cListTest >> expectedSizes [
 		  (LDTriGW3cTest -> 357).
 		  (LDNTriplesW3cTest -> 70).
 		  (LDNQuadsW3cTest -> 87).
-		  (LDRdfXmlW3cTest -> 166) }
+		  (LDRdfXmlW3cTest -> 166).
+		  (LDSparql10W3cTest -> 485).
+		  (LDSparql11QueryW3cTest -> 353).
+		  (LDSparql11ResultsW3cTest -> 11).
+		  (LDSparql11FederatedW3cTest -> 10) }
 ]
 
 { #category : 'tests' }

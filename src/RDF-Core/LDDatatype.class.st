@@ -76,6 +76,13 @@ LDDatatype >> compare: aLiteral with: otherLiteral [
 	^ 0
 ]
 
+{ #category : 'testing' }
+LDDatatype >> hasPart: aLetter [
+	"Whether my values have this part of a date or a time: one of the letters of LDMomentDatatype."
+
+	^ false
+]
+
 { #category : 'accessing' }
 LDDatatype >> iri [
 

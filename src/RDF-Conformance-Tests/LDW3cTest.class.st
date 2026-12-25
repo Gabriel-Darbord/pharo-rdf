@@ -19,6 +19,12 @@ LDW3cTest class >> isAbstract [
 	^ self manifestPath isNil
 ]
 
+{ #category : 'private' }
+LDW3cTest class >> isSuite [
+
+	^ self isAbstract not
+]
+
 { #category : 'accessing' }
 LDW3cTest class >> manifest [
 

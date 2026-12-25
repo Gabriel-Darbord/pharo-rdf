@@ -31,13 +31,6 @@ LDTurtleReader >> read [
 		source atEnd ] whileFalse: [ self readStatement ]
 ]
 
-{ #category : 'directives' }
-LDTurtleReader >> readBase [
-
-	source skipSpaces.
-	self base: self readIriReference
-]
-
 { #category : 'reading' }
 LDTurtleReader >> readBlock [
 	"In Turtle, a statement that is no directive is always some facts."
@@ -191,18 +184,6 @@ LDTurtleReader >> readObjectsOf: aSubject predicate: aPredicate [
 			graph: graph.
 		source skipSpaces.
 		source skipIf: $, ] whileTrue
-]
-
-{ #category : 'directives' }
-LDTurtleReader >> readPrefix [
-
-	| prefix |
-	source skipSpaces.
-	prefix := self readWord.
-	(source skipIf: $:) ifFalse: [ source signalExpected: '":" after the prefix' ].
-	source skipSpaces.
-	names removeKey: prefix ifAbsent: [ ].
-	prefixes at: prefix put: self readIriReference value
 ]
 
 { #category : 'reading' }

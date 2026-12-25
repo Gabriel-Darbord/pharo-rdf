@@ -158,6 +158,13 @@ LDSource >> peekAt: anInteger [
 	^ buffer at: position + anInteger
 ]
 
+{ #category : 'errors' }
+LDSource >> position [
+	"The place of the next character. #signal:at: can name it later."
+
+	^ position
+]
+
 { #category : 'private' }
 LDSource >> refuseBytesAfter: aString [
 

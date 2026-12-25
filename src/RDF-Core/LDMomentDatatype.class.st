@@ -34,6 +34,12 @@ LDMomentDatatype >> digitsFrom: aStream [
 		  [ aStream atEnd not and: [ LDCharacters isAsciiDigit: aStream peek ] ] whileTrue: [ stream nextPut: aStream next ] ]
 ]
 
+{ #category : 'testing' }
+LDMomentDatatype >> hasPart: aLetter [
+
+	^ layout includes: aLetter
+]
+
 { #category : 'comparing' }
 LDMomentDatatype >> is: aLiteral equalTo: otherLiteral [
 

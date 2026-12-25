@@ -129,6 +129,13 @@ LDTermReader >> nest: aBlock [
 	^ result
 ]
 
+{ #category : 'names' }
+LDTermReader >> readBase [
+
+	source skipSpaces.
+	self base: self readIriReference
+]
+
 { #category : 'terms' }
 LDTermReader >> readBlankNode [
 	"A blank node with a label. The source is at the underscore."
@@ -329,6 +336,18 @@ LDTermReader >> readPercentOn: aStream [
 			next := source peek.
 			(next isNotNil and: [ LDCharacters isHexDigit: next ]) ifFalse: [ source signalExpected: 'a hexadecimal digit after "%"' ].
 			aStream nextPut: source next ]
+]
+
+{ #category : 'names' }
+LDTermReader >> readPrefix [
+
+	| prefix |
+	source skipSpaces.
+	prefix := self readWord.
+	(source skipIf: $:) ifFalse: [ source signalExpected: '":" after the prefix' ].
+	source skipSpaces.
+	names removeKey: prefix ifAbsent: [ ].
+	prefixes at: prefix put: self readIriReference value
 ]
 
 { #category : 'iris' }

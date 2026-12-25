@@ -91,6 +91,12 @@ LDManifest class >> readInto: aGraphOrDataset from: anAddress [
 ]
 
 { #category : 'accessing' }
+LDManifest class >> term: aName [
+
+	^ LDIri from: 'http://www.w3.org/2001/sw/DataAccess/tests/test-manifest#' , aName
+]
+
+{ #category : 'accessing' }
 LDManifest >> address [
 
 	^ self class addressOf: path
@@ -123,10 +129,19 @@ LDManifest >> entryNamed: aName [
 
 { #category : 'private' }
 LDManifest >> findEntries [
+	"First the tests of the list, and then those that the file describes without a place in the list."
 
-	| found |
+	| found listed |
 	found := OrderedCollection new.
-	self listsAt: 'entries' do: [ :each | found add: (LDManifestEntry on: each in: self) ].
+	listed := Set new.
+	self listsAt: 'entries' do: [ :each |
+			listed add: each.
+			found add: (LDManifestEntry on: each in: self) ].
+	graph
+		matchSubject: nil
+		predicate: (self class term: 'action')
+		object: nil
+		do: [ :subject :predicate :object | (listed includes: subject) ifFalse: [ found add: (LDManifestEntry on: subject in: self) ] ].
 	self listsAt: 'include' do: [ :each | found addAll: (self included: each) entries ].
 	^ found
 ]
@@ -145,15 +160,17 @@ LDManifest >> included: anIri [
 
 { #category : 'private' }
 LDManifest >> listsAt: aName do: aBlock [
-	"SHACL names each included file in a fact of its own, the others give one list."
+	"The manifest can be a blank node in its own file, so I do not look at the subject. SHACL names each included file in a fact of its own, the others give one list."
 
-	| predicate |
-	predicate := LDIri from: 'http://www.w3.org/2001/sw/DataAccess/tests/test-manifest#' , aName.
-	(graph objectsOf: (LDIri from: self address) predicate: predicate) do: [ :each |
-			each = LDRdf nil ifFalse: [
-					(graph countSubject: each predicate: LDRdf first object: nil) = 0
-						ifTrue: [ aBlock value: each ]
-						ifFalse: [ (graph list: each) do: aBlock ] ] ]
+	graph
+		matchSubject: nil
+		predicate: (self class term: aName)
+		object: nil
+		do: [ :subject :predicate :object |
+				object = LDRdf nil ifFalse: [
+						(graph countSubject: object predicate: LDRdf first object: nil) = 0
+							ifTrue: [ aBlock value: object ]
+							ifFalse: [ (graph list: object) do: aBlock ] ] ]
 ]
 
 { #category : 'accessing' }
