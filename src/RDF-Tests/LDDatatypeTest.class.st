@@ -138,7 +138,8 @@ LDDatatypeTest >> testSomeComparisonsHaveNoAnswer [
 	self assert:
 		((LDLiteral lexical: 'a' datatype: 'http://a/b') hasSameValueAs: (LDLiteral lexical: 'b' datatype: 'http://a/b')) isNil.
 	self deny: ('a' asRdfTerm hasSameValueAs: (LDLiteral string: 'a' language: 'en')).
-	self deny: ('a' asRdfTerm hasSameValueAs: 'http://a' asIri)
+	self deny: ('a' asRdfTerm hasSameValueAs: 'http://a' asIri).
+	self assert: (1 asRdfTerm isValueLessThan: 'http://a' asIri) isNil
 ]
 
 { #category : 'tests' }

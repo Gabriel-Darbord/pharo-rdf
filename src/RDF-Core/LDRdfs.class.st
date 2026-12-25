@@ -13,6 +13,13 @@ Class {
 }
 
 { #category : 'iris' }
+LDRdfs class >> classIri [
+	"The name of the class of all classes. The message class is taken."
+
+	^ self iri: #Class
+]
+
+{ #category : 'iris' }
 LDRdfs class >> label [
 
 	^ self iri: #label

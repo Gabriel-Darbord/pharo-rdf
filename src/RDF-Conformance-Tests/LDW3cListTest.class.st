@@ -23,7 +23,9 @@ LDW3cListTest >> expectedSizes [
 		  (LDSparql11QueryW3cTest -> 353).
 		  (LDSparql11ResultsW3cTest -> 11).
 		  (LDSparql11FederatedW3cTest -> 10).
-		  (LDSparql11UpdateW3cTest -> 157) }
+		  (LDSparql11UpdateW3cTest -> 157).
+		  (LDShaclCoreW3cTest -> 98).
+		  (LDShaclSparqlW3cTest -> 23) }
 ]
 
 { #category : 'tests' }

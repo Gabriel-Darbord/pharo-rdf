@@ -44,6 +44,12 @@ LDSolution >> at: aName ifAbsent: aBlock [
 	^ (values at: index) ifNil: aBlock
 ]
 
+{ #category : 'accessing' }
+LDSolution >> at: aName ifPresent: aBlock ifAbsent: otherBlock [
+
+	^ aBlock value: (self at: aName ifAbsent: [ ^ otherBlock value ])
+]
+
 { #category : 'comparing' }
 LDSolution >> hash [
 

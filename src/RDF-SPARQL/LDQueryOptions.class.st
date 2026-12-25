@@ -40,9 +40,9 @@ LDQueryOptions >> at: anIri define: aBlock [
 
 { #category : 'accessing' }
 LDQueryOptions >> bind: aName to: anObject [
-	"The variable has this value everywhere in the query, also in subqueries."
+	"The variable has this value from the beginning, in the whole query. The name is a symbol or a string, and the object becomes a term."
 
-	bindings at: aName asSparqlNode put: anObject asRdfTerm
+	bindings at: aName asSymbol asSparqlNode put: anObject asRdfTerm
 ]
 
 { #category : 'accessing' }
@@ -99,6 +99,14 @@ LDQueryOptions >> moment: aDateAndTime [
 	"What the function NOW answers."
 
 	moment := aDateAndTime
+]
+
+{ #category : 'copying' }
+LDQueryOptions >> postCopy [
+
+	super postCopy.
+	functions := functions copy.
+	bindings := bindings copy
 ]
 
 { #category : 'accessing' }

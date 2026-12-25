@@ -9,6 +9,12 @@ Class {
 	#tag : 'Queries'
 }
 
+{ #category : 'testing' }
+LDAsk >> isAsk [
+
+	^ true
+]
+
 { #category : 'running' }
 LDAsk >> runIn: anExecution [
 

@@ -24,13 +24,15 @@ BaselineOfRDF >> baseline: spec [
 				package: 'RDF-Core';
 				package: 'RDF-Formats' with: [ spec requires: #( 'RDF-Core' ) ];
 				package: 'RDF-SPARQL' with: [ spec requires: #( 'RDF-Formats' ) ];
-				package: 'RDF-Tests' with: [ spec requires: #( 'RDF-SPARQL' ) ];
-				package: 'RDF-Conformance-Tests' with: [ spec requires: #( 'RDF-SPARQL' ) ];
+				package: 'RDF-SHACL' with: [ spec requires: #( 'RDF-SPARQL' ) ];
+				package: 'RDF-Tests' with: [ spec requires: #( 'RDF-SHACL' ) ];
+				package: 'RDF-Conformance-Tests' with: [ spec requires: #( 'RDF-SHACL' ) ];
 				package: 'RDF-Benchmarks' with: [ spec requires: #( 'RDF-SPARQL' ) ].
 			spec
 				group: 'Core' with: #( 'RDF-Core' 'RDF-Formats' );
 				group: 'SPARQL' with: #( 'Core' 'RDF-SPARQL' );
-				group: 'default' with: #( 'SPARQL' );
+				group: 'SHACL' with: #( 'SPARQL' 'RDF-SHACL' );
+				group: 'default' with: #( 'SHACL' );
 				group: 'Tests' with: #( 'default' 'RDF-Tests' 'RDF-Conformance-Tests' );
 				group: 'Benchmarks' with: #( 'default' 'RDF-Benchmarks' ) ]
 ]

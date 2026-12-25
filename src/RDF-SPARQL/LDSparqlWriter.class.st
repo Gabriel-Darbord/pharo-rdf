@@ -20,10 +20,26 @@ LDSparqlWriter class >> textOf: aPart [
 	^ String streamContents: [ :stream | aPart writeOn: (self on: stream) ]
 ]
 
+{ #category : 'instance creation' }
+LDSparqlWriter class >> textOf: aPart with: anLDPrefixes [
+	"The text with short names, without the lines that say what they stand for."
+
+	^ String streamContents: [ :stream |
+			  aPart writeOn: ((self on: stream)
+					   setPrefixes: anLDPrefixes;
+					   yourself) ]
+]
+
 { #category : 'writing' }
 LDSparqlWriter >> nextPutAll: aString [
 
 	stream nextPutAll: aString
+]
+
+{ #category : 'initialization' }
+LDSparqlWriter >> setPrefixes: anLDPrefixes [
+
+	prefixes := anLDPrefixes
 ]
 
 { #category : 'initialization' }

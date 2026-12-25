@@ -165,11 +165,11 @@ LDLiteral >> isText [
 ]
 
 { #category : 'comparing' }
-LDLiteral >> isValueLessThan: aLiteral [
-	"Answer true or false, or nil when the two values have no order."
+LDLiteral >> isValueLessThan: aTerm [
+	"Answer true or false, or nil when the two have no order."
 
-	^ (self isComparableWith: aLiteral)
-		  ifTrue: [ self type is: self lessThan: aLiteral ]
+	^ (aTerm isLiteral and: [ self isComparableWith: aTerm ])
+		  ifTrue: [ self type is: self lessThan: aTerm ]
 		  ifFalse: [ nil ]
 ]
 

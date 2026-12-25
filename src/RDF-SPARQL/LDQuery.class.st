@@ -165,6 +165,12 @@ LDQuery >> initialize [
 	orderKeys := #(  )
 ]
 
+{ #category : 'testing' }
+LDQuery >> isAsk [
+
+	^ false
+]
+
 { #category : 'accessing' }
 LDQuery >> isDistinct [
 

@@ -12,7 +12,8 @@ Class {
 		'graph',
 		'path',
 		'suite',
-		'entries'
+		'entries',
+		'others'
 	],
 	#classInstVars : [
 		'all'
@@ -40,10 +41,19 @@ LDManifest class >> addresses [
 
 { #category : 'accessing' }
 LDManifest class >> at: aPath [
-	"A manifest is read once."
+
+	^ self at: aPath with: #(  )
+]
+
+{ #category : 'accessing' }
+LDManifest class >> at: aPath with: otherPaths [
+	"A manifest is read once. The other paths are files with tests that no manifest names."
 
 	all ifNil: [ all := Dictionary new ].
-	^ all at: aPath ifAbsentPut: [ self basicNew setPath: aPath suite: nil ]
+	^ all at: aPath ifAbsentPut: [
+			  self basicNew
+				  setPath: aPath suite: nil;
+				  setOthers: otherPaths ]
 ]
 
 { #category : 'accessing' }
@@ -142,7 +152,8 @@ LDManifest >> findEntries [
 		predicate: (self class term: 'action')
 		object: nil
 		do: [ :subject :predicate :object | (listed includes: subject) ifFalse: [ found add: (LDManifestEntry on: subject in: self) ] ].
-	self listsAt: 'include' do: [ :each | found addAll: (self included: each) entries ].
+	self listsAt: 'include' do: [ :each | found addAll: (self included: (self class pathOf: each value)) entries ].
+	others do: [ :each | found addAll: (self included: each) entries ].
 	^ found
 ]
 
@@ -153,9 +164,9 @@ LDManifest >> graph [
 ]
 
 { #category : 'private' }
-LDManifest >> included: anIri [
+LDManifest >> included: aPath [
 
-	^ self class basicNew setPath: (self class pathOf: anIri value) suite: suite
+	^ self class basicNew setPath: aPath suite: suite
 ]
 
 { #category : 'private' }
@@ -190,9 +201,16 @@ LDManifest >> printOn: aStream [
 ]
 
 { #category : 'initialization' }
+LDManifest >> setOthers: aCollection [
+
+	others := aCollection
+]
+
+{ #category : 'initialization' }
 LDManifest >> setPath: aPath suite: aManifestOrNil [
 
 	path := aPath.
 	suite := aManifestOrNil ifNil: [ self ].
+	others := #(  ).
 	graph := self class readGraph: self address
 ]
