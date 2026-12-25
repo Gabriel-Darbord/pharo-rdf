@@ -62,6 +62,23 @@ LDSparqlReader class >> on: aString [
 			   ifFalse: [ text ])
 ]
 
+{ #category : 'accessing' }
+LDSparqlReader class >> updateWords [
+	"What begins an operation, with the selector that reads the rest."
+
+	^ {
+		  ('INSERT' -> #readInsert).
+		  ('DELETE' -> #readDelete).
+		  ('WITH' -> #readWith).
+		  ('LOAD' -> #readLoad).
+		  ('CLEAR' -> #readClear).
+		  ('DROP' -> #readDrop).
+		  ('CREATE' -> #readCreate).
+		  ('ADD' -> #readAdd).
+		  ('MOVE' -> #readMove).
+		  ('COPY' -> #readCopy) } asDictionary
+]
+
 { #category : 'private' }
 LDSparqlReader class >> withoutUnicodeEscapes: aString [
 
@@ -152,6 +169,19 @@ LDSparqlReader >> collectFacts: aBlock [
 	triples := OrderedCollection new.
 	aBlock value.
 	^ [ triples asArray ] ensure: [ triples := before ]
+]
+
+{ #category : 'blocks' }
+LDSparqlReader >> inOwnBlock: aBlock [
+	"The labels in the block have nothing to do with the same labels elsewhere."
+
+	| before |
+	before := labels.
+	labels := Dictionary new.
+	self beginBlock.
+	^ [ aBlock value ] ensure: [
+			  labels := before.
+			  self beginBlock ]
 ]
 
 { #category : 'initialization' }
@@ -324,6 +354,12 @@ LDSparqlReader >> peekWord [
 	^ word asUppercase
 ]
 
+{ #category : 'updates' }
+LDSparqlReader >> readAdd [
+
+	^ self readTransfer: LDAdd
+]
+
 { #category : 'expressions' }
 LDSparqlReader >> readAggregate: aWord [
 
@@ -431,6 +467,12 @@ LDSparqlReader >> readCallOf: aWord [
 	^ LDFunctionCall named: aWord with: arguments
 ]
 
+{ #category : 'updates' }
+LDSparqlReader >> readClear [
+
+	^ self readTargetOf: LDClear
+]
+
 { #category : 'reading' }
 LDSparqlReader >> readColumn [
 
@@ -517,12 +559,36 @@ LDSparqlReader >> readConstruct [
 	^ query
 ]
 
+{ #category : 'updates' }
+LDSparqlReader >> readCopy [
+
+	^ self readTransfer: LDCopy
+]
+
 { #category : 'modifiers' }
 LDSparqlReader >> readCountAfter: aWord [
 
 	(self skipWord: aWord) ifFalse: [ ^ nil ].
 	(self peek isNotNil and: [ LDCharacters isAsciiDigit: self peek ]) ifFalse: [ source signalExpected: 'a number' ].
 	^ (self readWhile: [ :each | LDCharacters isAsciiDigit: each ]) asInteger
+]
+
+{ #category : 'updates' }
+LDSparqlReader >> readCreate [
+
+	^ self readSilentThen: [
+			  self needWord: 'GRAPH'.
+			  LDCreate graph: self readIri ]
+]
+
+{ #category : 'updates' }
+LDSparqlReader >> readDataWithBlankNodes: aBoolean [
+
+	^ self
+		  with: [ self readFactsAndGraphs ]
+		  allowingPaths: false
+		  variables: false
+		  blankNodes: aBoolean
 ]
 
 { #category : 'reading' }
@@ -538,6 +604,43 @@ LDSparqlReader >> readDatasetOf: aQuery [
 LDSparqlReader >> readDatatype [
 
 	^ self readIri
+]
+
+{ #category : 'updates' }
+LDSparqlReader >> readDelete [
+
+	(self skipWord: 'DATA') ifTrue: [
+			^ LDModify new
+				  setDeletions: (self readDataWithBlankNodes: false);
+				  yourself ].
+	(self skipWord: 'WHERE') ifTrue: [
+			| facts |
+			facts := self readDeletedFacts.
+			^ (LDModify on: (LDJoin allOf: facts))
+				  setDeletions: facts;
+				  yourself ].
+	^ self readRestOfModify: self readDeleteAndInsert
+]
+
+{ #category : 'updates' }
+LDSparqlReader >> readDeleteAndInsert [
+
+	| operation |
+	operation := LDModify new.
+	operation setDeletions: self readDeletedFacts.
+	(self skipWord: 'INSERT') ifTrue: [ operation setInsertions: self readInsertedFacts ].
+	^ operation
+]
+
+{ #category : 'updates' }
+LDSparqlReader >> readDeletedFacts [
+	"A blank node would stand for any node here, so it is not allowed."
+
+	^ self
+		  with: [ self readFactsAndGraphs ]
+		  allowingPaths: false
+		  variables: true
+		  blankNodes: false
 ]
 
 { #category : 'reading' }
@@ -556,6 +659,12 @@ LDSparqlReader >> readDescribe [
 		ifFalse: [ query setPattern: LDJoin none ].
 	self readModifiersOf: query.
 	^ query
+]
+
+{ #category : 'updates' }
+LDSparqlReader >> readDrop [
+
+	^ self readTargetOf: LDDrop
 ]
 
 { #category : 'patterns' }
@@ -612,6 +721,20 @@ LDSparqlReader >> readFactsAbout: aNode [
 			self isAtVerb ifFalse: [ ^ self ] ]
 ]
 
+{ #category : 'updates' }
+LDSparqlReader >> readFactsAndGraphs [
+	"Facts between two braces, some of them in GRAPH with braces of its own."
+
+	^ self collectFacts: [
+			  self need: ${.
+			  self readFactsUntilOther.
+			  [ self skipWord: 'GRAPH' ] whileTrue: [
+					  triples add: (LDGraphPattern name: self readVariableOrIri pattern: (LDJoin allOf: self readTemplate)).
+					  self skipIfNext: $..
+					  self readFactsUntilOther ].
+			  self need: $} ]
+]
+
 { #category : 'facts' }
 LDSparqlReader >> readFactsUntilOther [
 	"Facts with points between them, up to something else."
@@ -636,6 +759,14 @@ LDSparqlReader >> readFilterIn: aGroup [
 LDSparqlReader >> readGraphIn: aGroup [
 
 	aGroup add: (LDGraphPattern name: self readVariableOrIri pattern: self readGroup)
+]
+
+{ #category : 'updates' }
+LDSparqlReader >> readGraphOrDefault [
+
+	(self skipWord: 'DEFAULT') ifTrue: [ ^ nil ].
+	self skipWord: 'GRAPH'.
+	^ self readIri
 ]
 
 { #category : 'patterns' }
@@ -717,6 +848,25 @@ LDSparqlReader >> readInnerGroup [
 	^ [ self allowingAggregates: false do: [ self readWherePattern ] ] ensure: [ block := before ]
 ]
 
+{ #category : 'updates' }
+LDSparqlReader >> readInsert [
+
+	(self skipWord: 'DATA') ifTrue: [
+			self beginBlock.
+			^ LDModify new
+				  setInsertions: (self readDataWithBlankNodes: true);
+				  yourself ].
+	^ self readRestOfModify: (LDModify new
+			   setInsertions: self readInsertedFacts;
+			   yourself)
+]
+
+{ #category : 'updates' }
+LDSparqlReader >> readInsertedFacts [
+
+	^ self inOwnBlock: [ self readFactsAndGraphs ]
+]
+
 { #category : 'nodes' }
 LDSparqlReader >> readIri [
 
@@ -755,6 +905,17 @@ LDSparqlReader >> readList [
 	^ first
 ]
 
+{ #category : 'updates' }
+LDSparqlReader >> readLoad [
+
+	^ self readSilentThen: [
+			  | iri |
+			  iri := self readIri.
+			  LDLoad from: iri to: ((self skipWord: 'INTO') ifTrue: [
+						   self needWord: 'GRAPH'.
+						   self readIri ]) ]
+]
+
 { #category : 'patterns' }
 LDSparqlReader >> readMinusIn: aGroup [
 
@@ -776,6 +937,12 @@ LDSparqlReader >> readModifiersOf: aQuery [
 	(self readCountAfter: 'OFFSET') ifNotNil: [ :number | aQuery offset: number ].
 	aQuery limit ifNil: [ (self readCountAfter: 'LIMIT') ifNotNil: [ :number | aQuery limit: number ] ].
 	(self skipWord: 'VALUES') ifTrue: [ aQuery values: self readValues ]
+]
+
+{ #category : 'updates' }
+LDSparqlReader >> readMove [
+
+	^ self readTransfer: LDMove
 ]
 
 { #category : 'patterns' }
@@ -840,6 +1007,16 @@ LDSparqlReader >> readOnlyTerm [
 	term := self readTerm.
 	self needEnd.
 	^ term
+]
+
+{ #category : 'updates' }
+LDSparqlReader >> readOperation [
+
+	| word selector |
+	word := self peekWord.
+	selector := self class updateWords at: word ifAbsent: [ source signalExpected: 'an operation such as INSERT, DELETE or LOAD' ].
+	source skip: word size.
+	^ self perform: selector
 ]
 
 { #category : 'patterns' }
@@ -1005,6 +1182,18 @@ LDSparqlReader >> readRepeatedPath [
 	^ path
 ]
 
+{ #category : 'updates' }
+LDSparqlReader >> readRestOfModify: anLDModify [
+
+	[ self skipWord: 'USING' ] whileTrue: [
+			(self skipWord: 'NAMED')
+				ifTrue: [ anLDModify usingNamed: self readIri ]
+				ifFalse: [ anLDModify using: self readIri ] ].
+	self needWord: 'WHERE'.
+	anLDModify setPattern: (self inOwnBlock: [ self readWherePattern ]).
+	^ anLDModify
+]
+
 { #category : 'reading' }
 LDSparqlReader >> readRestOfSelect: aQuery [
 
@@ -1076,6 +1265,17 @@ LDSparqlReader >> readSigned [
 	^ self readPrimary
 ]
 
+{ #category : 'updates' }
+LDSparqlReader >> readSilentThen: aBlock [
+	"The block answers the operation."
+
+	| isSilent operation |
+	isSilent := self skipWord: 'SILENT'.
+	operation := aBlock value.
+	isSilent ifTrue: [ operation beSilent ].
+	^ operation
+]
+
 { #category : 'reading' }
 LDSparqlReader >> readSubselect [
 
@@ -1100,6 +1300,19 @@ LDSparqlReader >> readSum [
 						ifFalse: [ ^ expression ] ] ] repeat
 ]
 
+{ #category : 'updates' }
+LDSparqlReader >> readTargetOf: aClass [
+
+	^ self readSilentThen: [
+			  | target |
+			  target := aClass targets detect: [ :each | self skipWord: each ] ifNone: [
+					            (self skipWord: 'GRAPH') ifFalse: [ source signalExpected: 'GRAPH, DEFAULT, NAMED or ALL' ].
+					            self readIri ].
+			  aClass new
+				  setTarget: target;
+				  yourself ]
+]
+
 { #category : 'facts' }
 LDSparqlReader >> readTemplate [
 	"The facts between two braces. They have no paths. Their blank nodes have nothing to do with those of the patterns."
@@ -1114,13 +1327,7 @@ LDSparqlReader >> readTemplate [
 LDSparqlReader >> readTemplateInItsOwnBlock [
 	"A label in a template has nothing to do with the same label in the pattern."
 
-	| before |
-	before := labels.
-	labels := Dictionary new.
-	self beginBlock.
-	^ [ self readTemplate ] ensure: [
-			  labels := before.
-			  self beginBlock ]
+	^ self inOwnBlock: [ self readTemplate ]
 ]
 
 { #category : 'nodes' }
@@ -1141,6 +1348,16 @@ LDSparqlReader >> readTermOrUndefined [
 	^ (self skipWord: 'UNDEF') ifFalse: [ self readTerm ]
 ]
 
+{ #category : 'updates' }
+LDSparqlReader >> readTransfer: aClass [
+
+	^ self readSilentThen: [
+			  | from |
+			  from := self readGraphOrDefault.
+			  self needWord: 'TO'.
+			  aClass from: from to: self readGraphOrDefault ]
+]
+
 { #category : 'patterns' }
 LDSparqlReader >> readUnion [
 
@@ -1150,6 +1367,25 @@ LDSparqlReader >> readUnion [
 	patterns := OrderedCollection with: first.
 	[ self skipWord: 'UNION' ] whileTrue: [ patterns add: self readGroup ].
 	^ LDUnion of: patterns
+]
+
+{ #category : 'updates' }
+LDSparqlReader >> readUpdate [
+	"Prefixes can stand before each operation."
+
+	| operations |
+	operations := OrderedCollection new.
+	[
+		self readPrologue.
+		source skipSpaces.
+		source peek notNil and: [
+				operations add: self readOperation.
+				self skipIfNext: $; ] ] whileTrue.
+	self needEnd.
+	^ (LDUpdate of: operations)
+		  prefixes: prefixes;
+		  base: base;
+		  yourself
 ]
 
 { #category : 'patterns' }
@@ -1223,6 +1459,23 @@ LDSparqlReader >> readWherePattern [
 		  allowingPaths: true
 		  variables: true
 		  blankNodes: true
+]
+
+{ #category : 'updates' }
+LDSparqlReader >> readWith [
+
+	| iri operation |
+	iri := self readIri.
+	operation := (self skipWord: 'INSERT')
+		             ifTrue: [
+				             LDModify new
+					             setInsertions: self readInsertedFacts;
+					             yourself ]
+		             ifFalse: [
+				             self needWord: 'DELETE'.
+				             self readDeleteAndInsert ].
+	operation with: iri.
+	^ self readRestOfModify: operation
 ]
 
 { #category : 'words' }

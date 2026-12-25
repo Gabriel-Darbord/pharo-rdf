@@ -88,6 +88,13 @@ LDPattern >> continuesGroup [
 	^ false
 ]
 
+{ #category : 'building - updates' }
+LDPattern >> delete: aCollection [
+	"An operation that takes out these facts for each solution."
+
+	^ (LDModify on: self) delete: aCollection
+]
+
 { #category : 'querying' }
 LDPattern >> describe: aCollection [
 	"A query for the facts about these terms and variables."
@@ -124,6 +131,13 @@ LDPattern >> filterNotExists: aPattern [
 LDPattern >> inGraph: aNameOrVariable [
 
 	^ LDGraphPattern name: aNameOrVariable asSparqlNode pattern: self
+]
+
+{ #category : 'building - updates' }
+LDPattern >> insert: aCollection [
+	"An operation that adds these facts for each solution."
+
+	^ (LDModify on: self) insert: aCollection
 ]
 
 { #category : 'testing' }

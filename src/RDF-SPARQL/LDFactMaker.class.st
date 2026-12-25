@@ -32,6 +32,13 @@ LDFactMaker >> isFact: terms like: fact [
 	^ fact fourth isNil or: [ terms fourth isNotNil and: [ terms fourth isIri ] ]
 ]
 
+{ #category : 'testing' }
+LDFactMaker >> makesNodes [
+	"Whether my facts have blank nodes that are new for each solution."
+
+	^ hidden isNotEmpty
+]
+
 { #category : 'initialization' }
 LDFactMaker >> setPatterns: aCollection [
 

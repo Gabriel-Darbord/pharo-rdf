@@ -17,7 +17,7 @@ LDSparqlW3cTest >> accept: anEntry [
 
 	| query |
 	query := self queryAt: anEntry action.
-	self assert: (LDQuery fromString: query asSparql) equals: query
+	self assert: (self read: query asSparql base: nil) equals: query
 ]
 
 { #category : 'running' }
@@ -128,13 +128,19 @@ LDSparqlW3cTest >> partsOf: anEntry named: aName [
 { #category : 'private' }
 LDSparqlW3cTest >> queryAt: anIri [
 
-	^ LDQuery fromString: (LDManifest contentsAt: anIri value) utf8Decoded base: anIri value
+	^ self read: (LDManifest contentsAt: anIri value) utf8Decoded base: anIri value
 ]
 
 { #category : 'private' }
 LDSparqlW3cTest >> queryTerm: aName [
 
 	^ LDIri from: 'http://www.w3.org/2001/sw/DataAccess/tests/test-query#' , aName
+]
+
+{ #category : 'private' }
+LDSparqlW3cTest >> read: aString base: aStringOrNil [
+
+	^ LDQuery fromString: aString base: aStringOrNil
 ]
 
 { #category : 'running' }
