@@ -43,7 +43,8 @@ LDPrefixes >> at: aPrefix ifAbsent: aBlock [
 LDPrefixes >> at: aPrefix put: aNamespace [
 	"The namespace is the text of an IRI, or an LDNamespace."
 
-	^ namespaces at: aPrefix asString put: aNamespace asNamespaceText
+	(self isPrefix: aPrefix) ifFalse: [ LDInvalidTerm signal: 'This cannot be a prefix: ' , aPrefix printString ].
+	^ namespaces at: aPrefix asString put: (LDIri from: aNamespace asNamespaceText) value
 ]
 
 { #category : 'accessing' }
@@ -67,6 +68,15 @@ LDPrefixes >> initialize [
 LDPrefixes >> isEmpty [
 
 	^ namespaces isEmpty
+]
+
+{ #category : 'testing' }
+LDPrefixes >> isPrefix: aString [
+	"The empty text is a prefix. A point can only be inside."
+
+	aString ifEmpty: [ ^ true ].
+	^ (LDCharacters isNameStart: aString first) and: [
+		  aString last ~= $. and: [ aString allSatisfy: [ :each | each = $. or: [ LDCharacters isNamePart: each ] ] ] ]
 ]
 
 { #category : 'private' }

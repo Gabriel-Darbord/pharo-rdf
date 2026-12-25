@@ -53,9 +53,8 @@ LDDatatype class >> createKnown [
 	^ datatypes
 ]
 
-{ #category : 'initialization' }
+{ #category : 'class initialization' }
 LDDatatype class >> initialize [
-	"Forget the datatypes, so that they are made again when this code changes."
 
 	<script>
 	known := nil

@@ -64,6 +64,12 @@ LDCharacters class >> computeIsNameStart: code [
 	^ code between: 16r10000 and: 16rEFFFF
 ]
 
+{ #category : 'kinds' }
+LDCharacters class >> digits [
+
+	^ 64
+]
+
 { #category : 'writing' }
 LDCharacters class >> escape: aString on: aStream [
 	"Write the text of a string as N-Triples, Turtle and SPARQL need it between quotation marks."
@@ -89,9 +95,9 @@ LDCharacters class >> escapeCharacter: aCharacter on: aStream [
 		padded: true
 ]
 
-{ #category : 'initialization' }
+{ #category : 'class initialization' }
 LDCharacters class >> initialize [
-	"Bit 1: the first letter of a name (PN_CHARS_BASE). Bit 2: a later one (PN_CHARS). Bit 4: a character that an IRI cannot have. Bit 8: a character that a string must escape."
+	"Each bit is one kind of characters, and has a method of its name in the protocol kinds."
 
 	<script>
 	classes := ByteArray new: 256.
@@ -99,11 +105,33 @@ LDCharacters class >> initialize [
 			| character bits |
 			character := Character value: code.
 			bits := 0.
-			(self computeIsNameStart: code) ifTrue: [ bits := bits + 1 ].
-			(self computeIsNamePart: code) ifTrue: [ bits := bits + 2 ].
-			(code <= 32 or: [ '<>"{}|^`\' includes: character ]) ifTrue: [ bits := bits + 4 ].
+			(self computeIsNameStart: code) ifTrue: [ bits := bits + self nameStarts ].
+			(self computeIsNamePart: code) ifTrue: [ bits := bits + self nameParts ].
+			(code <= 32 or: [ '<>"{}|^`\' includes: character ])
+				ifTrue: [ bits := bits + 4 ]
+				ifFalse: [ bits := bits + self iriParts ].
 			(code < 32 or: [ code = 127 or: [ '"\' includes: character ] ]) ifTrue: [ bits := bits + 8 ].
+			(#( 10 13 34 39 92 ) includes: code) ifFalse: [ bits := bits + self plainText ].
+			(character between: $0 and: $9) ifTrue: [ bits := bits + self digits ].
+			(#( 9 10 13 32 ) includes: code) ifTrue: [ bits := bits + self spaces ].
 			classes at: code + 1 put: bits ]
+]
+
+{ #category : 'kinds' }
+LDCharacters class >> iriParts [
+	"What an IRI can have."
+
+	^ 16
+]
+
+{ #category : 'testing' }
+LDCharacters class >> is: aCode in: aKind [
+	"Whether the character with this number is of the kind, which is a number from the protocol kinds."
+
+	aCode < 256 ifTrue: [ ^ (classes at: aCode + 1) anyMask: aKind ].
+	aKind = self nameParts ifTrue: [ ^ self computeIsNamePart: aCode ].
+	aKind = self nameStarts ifTrue: [ ^ self computeIsNameStart: aCode ].
+	^ aKind = self iriParts or: [ aKind = self plainText ]
 ]
 
 { #category : 'testing' }
@@ -166,4 +194,30 @@ LDCharacters class >> isNameStart: aCharacter [
 	^ code < 256
 		  ifTrue: [ (classes at: code + 1) anyMask: 1 ]
 		  ifFalse: [ self computeIsNameStart: code ]
+]
+
+{ #category : 'kinds' }
+LDCharacters class >> nameParts [
+
+	^ 2
+]
+
+{ #category : 'kinds' }
+LDCharacters class >> nameStarts [
+
+	^ 1
+]
+
+{ #category : 'kinds' }
+LDCharacters class >> plainText [
+	"What a string of Turtle can have between any quotation marks, and that needs no care."
+
+	^ 32
+]
+
+{ #category : 'kinds' }
+LDCharacters class >> spaces [
+	"What separates words in Turtle, SPARQL and XML."
+
+	^ 128
 ]

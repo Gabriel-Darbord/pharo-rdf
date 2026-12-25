@@ -22,8 +22,11 @@ BaselineOfRDF >> baseline: spec [
 	spec for: #common do: [
 			spec
 				package: 'RDF-Core';
-				package: 'RDF-Tests' with: [ spec requires: #( 'RDF-Core' ) ].
+				package: 'RDF-Formats' with: [ spec requires: #( 'RDF-Core' ) ];
+				package: 'RDF-Tests' with: [ spec requires: #( 'RDF-Formats' ) ];
+				package: 'RDF-Conformance-Tests' with: [ spec requires: #( 'RDF-Formats' ) ].
 			spec
-				group: 'default' with: #( 'RDF-Core' );
-				group: 'Tests' with: #( 'default' 'RDF-Tests' ) ]
+				group: 'Core' with: #( 'RDF-Core' 'RDF-Formats' );
+				group: 'default' with: #( 'Core' );
+				group: 'Tests' with: #( 'default' 'RDF-Tests' 'RDF-Conformance-Tests' ) ]
 ]

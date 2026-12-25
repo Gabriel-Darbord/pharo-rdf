@@ -1,16 +1,17 @@
 "
-I am a thing without a name. I am equal to myself only: two blank nodes with the same label, read from two files, are two things.
+I am a node without a name. I am equal only to myself: two nodes with the same label, from two files, are two nodes.
 
 	LDBlankNode new.
-	LDBlankNode labeled: 'ana'
+	LDBlankNode labeled: 'b1'
 
-My label is only for people. A writer gives new labels when two nodes in one graph have the same.
+My label is only for reading and writing. A node that has none gets one from its number. The numbers grow with each new node, so nodes are sorted in the order in which they were made.
 "
 Class {
 	#name : 'LDBlankNode',
 	#superclass : 'LDTerm',
 	#instVars : [
-		'label'
+		'label',
+		'number'
 	],
 	#classInstVars : [
 		'lastNumber'
@@ -27,20 +28,29 @@ LDBlankNode class >> labeled: aString [
 ]
 
 { #category : 'private' }
-LDBlankNode class >> nextLabel [
+LDBlankNode class >> nextNumber [
 
-	lastNumber := (lastNumber ifNil: [ 0 ]) + 1.
-	^ 'n' , lastNumber printString
+	^ lastNumber := (lastNumber ifNil: [ 0 ]) + 1
 ]
 
 { #category : 'comparing' }
 LDBlankNode >> compareToSameKind: aBlankNode [
-	"The standard gives no order. This one is always the same for the same nodes."
+	"The standard gives no order."
 
-	self == aBlankNode ifTrue: [ ^ 0 ].
-	^ (LDCharacters compare: self label with: aBlankNode label) = 0
-		  ifTrue: [ self identityHash - aBlankNode identityHash ]
-		  ifFalse: [ LDCharacters compare: self label with: aBlankNode label ]
+	^ number - aBlankNode number
+]
+
+{ #category : 'accessing' }
+LDBlankNode >> givenLabel [
+	"The label that a file or a program gave me, or nil."
+
+	^ label
+]
+
+{ #category : 'initialization' }
+LDBlankNode >> initialize [
+
+	number := self class nextNumber
 ]
 
 { #category : 'testing' }
@@ -52,7 +62,13 @@ LDBlankNode >> isBlankNode [
 { #category : 'accessing' }
 LDBlankNode >> label [
 
-	^ label ifNil: [ label := self class nextLabel ]
+	^ label ifNil: [ 'n' , number printString ]
+]
+
+{ #category : 'accessing' }
+LDBlankNode >> number [
+
+	^ number
 ]
 
 { #category : 'initialization' }

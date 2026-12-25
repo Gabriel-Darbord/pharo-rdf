@@ -1,0 +1,181 @@
+"
+I am one manifest.ttl of the W3C: a file that lists tests, in an order, with the files that each one needs. My entries are those of my file, then those of the files that it includes.
+
+	(LDManifest at: 'rdf-tests/rdf/rdf11/rdf-turtle/manifest.ttl') entries size
+
+I read the file with LDTurtleReader. A path starts at tests/w3c. The files of a test have the address that they have on the web, and #fileOf: tells which file on the disk that is.
+"
+Class {
+	#name : 'LDManifest',
+	#superclass : 'Object',
+	#instVars : [
+		'graph',
+		'path',
+		'suite',
+		'entries'
+	],
+	#classInstVars : [
+		'all'
+	],
+	#category : 'RDF-Conformance-Tests-Support',
+	#package : 'RDF-Conformance-Tests',
+	#tag : 'Support'
+}
+
+{ #category : 'accessing' }
+LDManifest class >> addressOf: aPath [
+
+	self addresses do: [ :each | (aPath beginsWith: each key) ifTrue: [ ^ each value , (aPath allButFirst: each key size) ] ].
+	^ self error: aPath , ' is in no directory of the tests'
+]
+
+{ #category : 'accessing' }
+LDManifest class >> addresses [
+	"The directories of the tests in tests/w3c, and the address that each one has on the web."
+
+	^ {
+		  ('rdf-tests/' -> 'https://w3c.github.io/rdf-tests/').
+		  ('data-shapes/tests/' -> 'https://w3c.github.io/data-shapes/data-shapes-test-suite/tests/') }
+]
+
+{ #category : 'accessing' }
+LDManifest class >> at: aPath [
+	"A manifest is read once."
+
+	all ifNil: [ all := Dictionary new ].
+	^ all at: aPath ifAbsentPut: [ self basicNew setPath: aPath suite: nil ]
+]
+
+{ #category : 'accessing' }
+LDManifest class >> contentsAt: anAddress [
+
+	^ (self fileAt: (self pathOf: anAddress)) binaryReadStreamDo: [ :stream | stream upToEnd ]
+]
+
+{ #category : 'accessing' }
+LDManifest class >> fileAt: aPath [
+
+	^ LDRepository fileAt: 'tests/w3c/' , aPath
+]
+
+{ #category : 'instance creation' }
+LDManifest class >> forgetAll [
+
+	all := nil
+]
+
+{ #category : 'accessing' }
+LDManifest class >> pathOf: anAddress [
+
+	| address |
+	address := anAddress copyUpTo: $#.
+	self addresses do: [ :each |
+		(address beginsWith: each value) ifTrue: [ ^ each key , (address allButFirst: each value size) urlDecoded ] ].
+	^ self error: anAddress , ' is no address of the tests'
+]
+
+{ #category : 'accessing' }
+LDManifest class >> readGraph: anAddress [
+
+	^ self readInto: LDGraph new from: anAddress
+]
+
+{ #category : 'accessing' }
+LDManifest class >> readInto: aGraphOrDataset from: anAddress [
+	"Read the file as its name says. Its base is its address on the web."
+
+	| path |
+	path := self pathOf: anAddress.
+	^ (self fileAt: path) binaryReadStreamDo: [ :stream |
+		  (LDFormat forFileName: path) read: stream into: aGraphOrDataset base: anAddress ]
+]
+
+{ #category : 'accessing' }
+LDManifest >> address [
+
+	^ self class addressOf: path
+]
+
+{ #category : 'accessing' }
+LDManifest >> directory [
+	"The path of my directory from that of the first manifest. It ends with a slash, unless it is empty."
+
+	^ self directoryPath allButFirst: suite directoryPath size
+]
+
+{ #category : 'accessing' }
+LDManifest >> directoryPath [
+
+	^ path first: (path lastIndexOf: $/)
+]
+
+{ #category : 'accessing' }
+LDManifest >> entries [
+
+	^ entries ifNil: [ entries := self findEntries ]
+]
+
+{ #category : 'accessing' }
+LDManifest >> entryNamed: aName [
+
+	^ self entries detect: [ :each | each name = aName ] ifNone: [ self error: path , ' has no test ' , aName ]
+]
+
+{ #category : 'private' }
+LDManifest >> findEntries [
+
+	| found |
+	found := OrderedCollection new.
+	self listsAt: 'entries' do: [ :each | found add: (LDManifestEntry on: each in: self) ].
+	self listsAt: 'include' do: [ :each | found addAll: (self included: each) entries ].
+	^ found
+]
+
+{ #category : 'accessing' }
+LDManifest >> graph [
+
+	^ graph
+]
+
+{ #category : 'private' }
+LDManifest >> included: anIri [
+
+	^ self class basicNew setPath: (self class pathOf: anIri value) suite: suite
+]
+
+{ #category : 'private' }
+LDManifest >> listsAt: aName do: aBlock [
+	"SHACL names each included file in a fact of its own, the others give one list."
+
+	| predicate |
+	predicate := LDIri from: 'http://www.w3.org/2001/sw/DataAccess/tests/test-manifest#' , aName.
+	(graph objectsOf: (LDIri from: self address) predicate: predicate) do: [ :each |
+			each = LDRdf nil ifFalse: [
+					(graph countSubject: each predicate: LDRdf first object: nil) = 0
+						ifTrue: [ aBlock value: each ]
+						ifFalse: [ (graph list: each) do: aBlock ] ] ]
+]
+
+{ #category : 'accessing' }
+LDManifest >> path [
+
+	^ path
+]
+
+{ #category : 'printing' }
+LDManifest >> printOn: aStream [
+
+	super printOn: aStream.
+	aStream
+		nextPut: $(;
+		nextPutAll: path;
+		nextPut: $)
+]
+
+{ #category : 'initialization' }
+LDManifest >> setPath: aPath suite: aManifestOrNil [
+
+	path := aPath.
+	suite := aManifestOrNil ifNil: [ self ].
+	graph := self class readGraph: self address
+]

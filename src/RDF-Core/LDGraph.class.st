@@ -100,6 +100,14 @@ LDGraph >> addSubject: aSubject predicate: aPredicate object: anObject [
 	^ true
 ]
 
+{ #category : 'adding' }
+LDGraph >> addSubject: aSubject predicate: aPredicate object: anObject graph: aNameOrNil [
+	"I have no named graphs. A reader sends this, so that it can fill a graph or a dataset."
+
+	aNameOrNil ifNotNil: [ LDError signal: 'These facts are in named graphs. Read them into an LDDataset.' ].
+	^ self addSubject: aSubject predicate: aPredicate object: anObject
+]
+
 { #category : 'converting' }
 LDGraph >> asDataset [
 	"A dataset with me as its default graph."
@@ -327,6 +335,13 @@ LDGraph >> predicatesDo: aBlock [
 	"Each term that is a predicate, once."
 
 	byPredicate keysDo: aBlock
+]
+
+{ #category : 'enumerating' }
+LDGraph >> predicatesOf: aSubject do: aBlock [
+	"Each predicate of the facts about the subject, once."
+
+	(bySubject at: aSubject ifAbsent: [ ^ self ]) keysDo: aBlock
 ]
 
 { #category : 'accessing' }

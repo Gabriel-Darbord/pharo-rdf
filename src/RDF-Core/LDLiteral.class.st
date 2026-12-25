@@ -31,7 +31,7 @@ LDLiteral class >> isLanguageTag: aString [
 	| parts |
 	(aString isEmpty or: [ aString last = $- ]) ifTrue: [ ^ false ].
 	parts := $- split: aString.
-	^ (parts allSatisfy: [ :part | part notEmpty and: [ part allSatisfy: [ :each | LDCharacters isAsciiAlphanumeric: each ] ] ])
+	^ (parts allSatisfy: [ :part | part isNotEmpty and: [ part allSatisfy: [ :each | LDCharacters isAsciiAlphanumeric: each ] ] ])
 		  and: [ parts first allSatisfy: [ :each | LDCharacters isAsciiLetter: each ] ]
 ]
 
