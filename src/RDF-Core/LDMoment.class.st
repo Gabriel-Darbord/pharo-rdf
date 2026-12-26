@@ -116,6 +116,7 @@ LDMoment >> hour: anInteger [
 LDMoment >> initialize [
 	"What a text does not say is as XML Schema fills it for comparing."
 
+	super initialize.
 	year := 1972.
 	month := 12.
 	day := 31.

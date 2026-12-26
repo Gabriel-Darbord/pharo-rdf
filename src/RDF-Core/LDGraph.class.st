@@ -192,6 +192,7 @@ LDGraph >> includesSubject: aSubject predicate: aPredicate object: anObject [
 { #category : 'initialization' }
 LDGraph >> initialize [
 
+	super initialize.
 	self removeAll
 ]
 
@@ -431,6 +432,12 @@ LDGraph >> removeSubject: aSubject predicate: aPredicate object: anObject [
 		from: byObject.
 	size := size - 1.
 	^ true
+]
+
+{ #category : 'initialization' }
+LDGraph >> setPrefixes: anLDPrefixes [
+
+	prefixes := anLDPrefixes
 ]
 
 { #category : 'accessing' }

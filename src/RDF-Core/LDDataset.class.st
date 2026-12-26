@@ -51,9 +51,9 @@ LDDataset >> defaultGraph [
 
 { #category : 'accessing' }
 LDDataset >> graphNamed: aName [
-	"The graph with this name. It is made when there is none."
+	"The graph with this name. It is made when there is none, and has the same prefixes as all others."
 
-	^ namedGraphs at: aName asRdfTerm ifAbsentPut: [ LDGraph new ]
+	^ namedGraphs at: aName asRdfTerm ifAbsentPut: [ LDGraph new setPrefixes: self prefixes ]
 ]
 
 { #category : 'accessing' }
@@ -84,6 +84,7 @@ LDDataset >> graphOf: aName [
 { #category : 'initialization' }
 LDDataset >> initialize [
 
+	super initialize.
 	defaultGraph := LDGraph new.
 	namedGraphs := Dictionary new
 ]

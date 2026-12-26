@@ -26,6 +26,16 @@ Class {
 	#tag : 'Writing'
 }
 
+{ #category : 'instance creation' }
+LDTurtleWriter class >> textOf: aTerm with: anLDPrefixes [
+	"One term, with short names where the prefixes have them."
+
+	^ String streamContents: [ :stream |
+			  (self on: stream)
+				  setPrefixes: anLDPrefixes;
+				  writeLabelOrTerm: aTerm ]
+]
+
 { #category : 'writing' }
 LDTurtleWriter >> begin: aGraphOrDataset [
 
@@ -110,6 +120,13 @@ LDTurtleWriter >> newLine [
 
 	stream lf.
 	depth timesRepeat: [ stream tab ]
+]
+
+{ #category : 'initialization' }
+LDTurtleWriter >> setPrefixes: anLDPrefixes [
+
+	prefixes := anLDPrefixes.
+	names := Dictionary new
 ]
 
 { #category : 'writing' }

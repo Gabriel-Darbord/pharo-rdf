@@ -50,6 +50,7 @@ LDBlankNode >> givenLabel [
 { #category : 'initialization' }
 LDBlankNode >> initialize [
 
+	super initialize.
 	number := self class nextNumber
 ]
 

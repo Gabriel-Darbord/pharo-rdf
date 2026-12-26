@@ -66,7 +66,7 @@ LDShape >> messages [
 LDShape >> nameOf: aTerm [
 	"A short text for people."
 
-	^ (aTerm isIri ifTrue: [ prefixes shortNameOf: aTerm ]) ifNil: [ aTerm asNTriples ]
+	^ prefixes textOf: aTerm
 ]
 
 { #category : 'accessing' }

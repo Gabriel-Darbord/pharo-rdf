@@ -37,12 +37,6 @@ LDSparqlWriter >> nextPutAll: aString [
 ]
 
 { #category : 'initialization' }
-LDSparqlWriter >> setPrefixes: anLDPrefixes [
-
-	prefixes := anLDPrefixes
-]
-
-{ #category : 'initialization' }
 LDSparqlWriter >> setStream: aStream [
 
 	super setStream: aStream.

@@ -90,6 +90,7 @@ LDTermMap >> indexOf: aTerm [
 { #category : 'initialization' }
 LDTermMap >> initialize [
 
+	super initialize.
 	tally := 0.
 	factCount := 0.
 	table := Array new: 4

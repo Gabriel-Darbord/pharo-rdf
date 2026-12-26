@@ -61,6 +61,7 @@ LDPrefixes >> expand: aName [
 { #category : 'initialization' }
 LDPrefixes >> initialize [
 
+	super initialize.
 	namespaces := OrderedDictionary new
 ]
 
