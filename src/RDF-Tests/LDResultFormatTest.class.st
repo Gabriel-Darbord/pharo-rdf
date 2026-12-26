@@ -91,6 +91,23 @@ LDResultFormatTest >> testCsv [
 ]
 
 { #category : 'tests' }
+LDResultFormatTest >> testCutAnywhere [
+	"JSON and XML show where they end, so no cut can pass."
+
+	{
+		LDResultFormat json.
+		LDResultFormat xml } do: [ :format |
+			{
+				self solutions.
+				true } do: [ :answer |
+					| text |
+					text := (format stringOf: answer) trimRight.
+					0 to: text size - 1 do: [ :size | self should: [ format read: (text first: size) ] raise: LDError ].
+					self should: [ format read: text , text ] raise: LDError.
+					self should: [ format read: text , 'x' ] raise: LDError ] ]
+]
+
+{ #category : 'tests' }
 LDResultFormatTest >> testDamagedJson [
 	"None of these can be read without the loss of a value."
 
@@ -115,6 +132,25 @@ LDResultFormatTest >> testDamagedTsv [
 	{ '?a b<c|1'. '?a	?a|1	2'. '?|1'. 'a|1'. '?a |1'. '?a#b|1'. '$a|1'. '?a|1 2'. '?a|1 # 2'. '?a|"x" #"'. '?a|_:'. '?a|_:b c' } do: [
 		:each | self should: [ tsv read: (each copyReplaceAll: '|' with: String lf) ] raise: LDError ].
 	self should: [ tsv read: '?a' , String cr , '1' , String cr ] raise: LDError
+]
+
+{ #category : 'tests' }
+LDResultFormatTest >> testDamagedXml [
+	"None of these can be read without the loss of a value."
+
+	| xml start row |
+	xml := LDResultFormat xml.
+	start := '<sparql xmlns="http://www.w3.org/2005/sparql-results#"><head><variable name="a"/></head>'.
+	row := '<results><result><binding name="a"><literal>1</literal></binding></result></results>'.
+	self assert: (xml read: start , row , ' </sparql> <!-- the end -->' , String crlf) rows equals: { { '1' asRdfTerm } }.
+	{
+		(row , row).
+		(row , '<boolean>true</boolean>').
+		('<boolean>true</boolean>' , row).
+		'<boolean>true</boolean><boolean>false</boolean>'.
+		(row copyReplaceAll: '<literal>' with: '<literal x="1">').
+		(row copyReplaceAll: '<literal>' with: '<literal xml:lang="fr" datatype="http://a.org/b">') } do: [ :each |
+		self should: [ xml read: start , each , '</sparql>' ] raise: LDError ]
 ]
 
 { #category : 'tests' }

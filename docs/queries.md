@@ -103,8 +103,10 @@ answer := graph query: 'SELECT ?x ?age { ?x ?p ?age }'.
 `read:` reads JSON, XML and TSV. CSV cannot be read back, as it does not say what
 is an IRI and what is a text.
 
-The text of an answer must be whole. A text that is cut, that goes on after its end,
-or that has a value for an unknown variable gives an `LDError`.
+JSON and XML show where the answer ends. A text in one of the two that is cut, or that
+goes on after its end, gives an `LDError`. TSV does not show its end: a text that is
+cut after a line, or inside a number, can look whole. Ask a server for JSON or XML
+when you must know that the answer is complete.
 
 ## Speed
 

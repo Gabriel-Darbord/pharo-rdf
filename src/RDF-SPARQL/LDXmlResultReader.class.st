@@ -20,6 +20,15 @@ LDXmlResultReader >> attribute: aName [
 ]
 
 { #category : 'private' }
+LDXmlResultReader >> checkLiteralAttributes [
+	"What is not known is an error, because the term would lose a part."
+
+	xml attributes keysDo: [ :each |
+			((each isLocal: 'datatype' in: '') or: [ each namespace = LDXmlReader xmlNamespace ]) ifFalse: [
+				xml signal: 'A literal has no attribute "' , each written , '".' ] ]
+]
+
+{ #category : 'private' }
 LDXmlResultReader >> closeElement [
 
 	xml nextElement.
@@ -41,11 +50,22 @@ LDXmlResultReader >> openElement: aName [
 
 { #category : 'reading' }
 LDXmlResultReader >> read: aStringOrStream [
+	"Read on after the answer, because a text that is cut or goes on is an error."
 
+	| answer |
 	xml := LDXmlReader on: aStringOrStream.
 	self openElement: 'sparql'.
 	self openElement: 'head'.
 	self readVariables.
+	answer := self readAnswer.
+	self closeElement.
+	xml next.
+	^ answer
+]
+
+{ #category : 'private' }
+LDXmlResultReader >> readAnswer [
+
 	xml nextElement.
 	(self isAt: 'boolean') ifTrue: [ ^ self readBoolean ].
 	(self isAt: 'results') ifFalse: [ xml signal: 'The element "results" or "boolean" must be here.' ].
@@ -101,6 +121,7 @@ LDXmlResultReader >> readTerm [
 	(self isAt: 'uri') ifTrue: [ ^ LDIri from: self readText ].
 	(self isAt: 'bnode') ifTrue: [ ^ self nodeLabeled: self readText ].
 	(self isAt: 'literal') ifFalse: [ xml signal: 'A term must be here.' ].
+	self checkLiteralAttributes.
 	datatype := xml attributeAt: 'datatype'.
 	language := xml languageAttribute.
 	^ self literal: self readText language: language datatype: datatype
