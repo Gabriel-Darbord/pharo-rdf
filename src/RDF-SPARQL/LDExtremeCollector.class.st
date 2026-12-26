@@ -1,12 +1,15 @@
 "
 I am MIN and MAX. I compare terms as ORDER BY does, so I can compare any two of them.
+
+ORDER BY puts a missing value before all others. So one row without a value, or with an error, leaves MIN without a result, and does not change MAX.
 "
 Class {
 	#name : 'LDExtremeCollector',
 	#superclass : 'LDCollector',
 	#instVars : [
 		'best',
-		'isMinimum'
+		'isMinimum',
+		'failed'
 	],
 	#category : 'RDF-SPARQL-Aggregates',
 	#package : 'RDF-SPARQL',
@@ -20,9 +23,22 @@ LDExtremeCollector class >> names [
 ]
 
 { #category : 'collecting' }
+LDExtremeCollector >> addError [
+
+	failed := isMinimum
+]
+
+{ #category : 'collecting' }
 LDExtremeCollector >> collect: aTerm [
 
 	(best isNil or: [ self prefers: aTerm ]) ifTrue: [ best := aTerm ]
+]
+
+{ #category : 'initialization' }
+LDExtremeCollector >> initialize [
+
+	super initialize.
+	failed := false
 ]
 
 { #category : 'collecting' }
@@ -38,7 +54,7 @@ LDExtremeCollector >> prefers: aTerm [
 { #category : 'accessing' }
 LDExtremeCollector >> result [
 
-	^ best
+	^ failed ifFalse: [ best ]
 ]
 
 { #category : 'initialization' }

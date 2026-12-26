@@ -65,6 +65,17 @@ LDQueryTest >> testAggregatesOfNothing [
 ]
 
 { #category : 'tests' }
+LDQueryTest >> testAggregatesWithAnError [
+	":dee has no age. COUNT leaves the error out, and the least of values with a missing one is missing."
+
+	| answer |
+	answer := self query:
+		          'SELECT (COUNT(?age) AS ?n) (COUNT(?age + 1) AS ?m) (MAX(?age) AS ?max) (MIN(?age) AS ?min) (SUM(?age) AS ?sum)
+{ ?x :name ?name OPTIONAL { ?x :age ?age } }'.
+	self assert: (answer first values collect: [ :each | each ifNotNil: [ each value ] ]) equals: { 3. 3. 61. nil. nil }
+]
+
+{ #category : 'tests' }
 LDQueryTest >> testAnswerIsACollection [
 
 	| answer |

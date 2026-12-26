@@ -44,17 +44,8 @@ LDSparqlW3cTest >> assertAnswer: anAnswer equals: expected for: anEntry [
 			^ self assert: anAnswer isSameAs: expected ].
 	self assertCollection: anAnswer variables hasSameElements: expected variables.
 	((anEntry has: 'resultCardinality') and: [ (anEntry at: 'resultCardinality') localName = 'LaxCardinality' ])
-		ifTrue: [ self assert: (self factsOf: anAnswer asSet) isSameAs: (self factsOf: expected asSet) ]
-		ifFalse: [ self assert: (self factsOf: anAnswer) isSameAs: (self factsOf: expected) ]
-]
-
-{ #category : 'private' }
-LDSparqlW3cTest >> comparableTerm: aTerm [
-	"A number in its usual form: a sum can be written as 6 or as 6.0."
-
-	^ (aTerm isNumeric and: [ aTerm value isNotNil ])
-		  ifTrue: [ LDLiteral lexical: (aTerm type lexicalOf: aTerm value) datatype: aTerm datatype ]
-		  ifFalse: [ aTerm ]
+		ifTrue: [ self assert: (LDSolutionFacts of: anAnswer asSet) isSameAs: (LDSolutionFacts of: expected asSet) ]
+		ifFalse: [ self assert: (LDSolutionFacts of: anAnswer) isSameAs: (LDSolutionFacts of: expected) ]
 ]
 
 { #category : 'running' }
@@ -81,21 +72,6 @@ LDSparqlW3cTest >> datasetOf: anEntry [
 	(self partsOf: anEntry named: 'data') do: [ :each | LDManifest readInto: dataset from: each value ].
 	(self partsOf: anEntry named: 'graphData') do: [ :each | dataset graphNamed: each put: (LDManifest readGraph: each value) ].
 	^ dataset
-]
-
-{ #category : 'private' }
-LDSparqlW3cTest >> factsOf: solutions [
-	"A graph with a blank node for each solution."
-
-	| graph |
-	graph := LDGraph new.
-	solutions do: [ :each |
-			| node |
-			node := LDBlankNode new.
-			graph addSubject: node predicate: LDRdf type object: (LDIri from: 'urn:solution').
-			each keysAndValuesDo: [ :name :term |
-				graph addSubject: node predicate: (LDIri from: 'urn:variable:' , name) object: (self comparableTerm: term) ] ].
-	^ graph
 ]
 
 { #category : 'running' }

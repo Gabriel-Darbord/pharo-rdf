@@ -1,7 +1,7 @@
 "
 I take the values of an aggregate in one group, and I answer the result, or nil for an error.
 
-A row in which the expression of the aggregate has an error gives me nil. I skip it, as COUNT does. SUM and AVG have no result then.
+A row in which the expression of the aggregate has an error gives me nil. I skip it, as COUNT does. SUM, AVG and MIN have no result then.
 "
 Class {
 	#name : 'LDCollector',
