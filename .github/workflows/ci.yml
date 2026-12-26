@@ -1,0 +1,82 @@
+name: CI
+
+# Every push to main and every pull request runs this workflow, so its gate
+# always reports. changes.yml tells whether the tests read what the change
+# touches; when they do not, they are skipped. The tests include the suites of the
+# W3C. The jobs no merge waits for run in optional.yml.
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+
+permissions:
+  contents: read
+
+jobs:
+  changes:
+    uses: ./.github/workflows/changes.yml
+
+  build:
+    needs: changes
+    if: needs.changes.outputs.pharo == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        smalltalk: [ Pharo64-13, Pharo64-14 ]
+    name: ${{ matrix.smalltalk }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: hpi-swa/setup-smalltalkCI@bd371622e26479466c994aa017a562df71b26957 # 1.6.4
+        with:
+          smalltalk-image: ${{ matrix.smalltalk }}
+      - run: smalltalkci -s ${{ matrix.smalltalk }}
+        shell: bash
+        timeout-minutes: 15
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+  # Asks Oxigraph and RDFLib for the answers of 3,000 random queries, and
+  # compares them with those of this library. docs/tests.md says more.
+  comparison:
+    needs: changes
+    if: needs.changes.outputs.pharo == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    name: Queries compared with Oxigraph and RDFLib
+    env:
+      RDF_COMPARISON_FILE: ${{ github.workspace }}/cases.json
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.14'
+      - name: Make 3,000 queries with their answers
+        run: |
+          pip install pyoxigraph==0.5.14 rdflib==7.6.0
+          python3 scripts/random-queries.py "$RDF_COMPARISON_FILE" --count 3000 --seed 1
+      - uses: hpi-swa/setup-smalltalkCI@bd371622e26479466c994aa017a562df71b26957 # 1.6.4
+        with:
+          smalltalk-image: Pharo64-14
+      - run: smalltalkci -s Pharo64-14 .smalltalk.comparison.ston
+        shell: bash
+        timeout-minutes: 15
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+  # The one check to require: it passes when every job above passed, or was
+  # skipped because the change touches nothing it reads. A skipped matrix job
+  # reports under its unexpanded name, so requiring the matrix's own names
+  # would wait forever.
+  gate:
+    name: All jobs passed
+    needs: [changes, build, comparison]
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Check every job
+        run: test "${{ needs.changes.result == 'success' && !contains(needs.*.result, 'failure') && !contains(needs.*.result, 'cancelled') }}" = true

@@ -1,0 +1,5 @@
+# Files of the W3C, kept byte for byte.
+tests/w3c/** -text linguist-vendored
+# The rest has LF line ends on every system.
+src/** text eol=lf
+scripts/** text eol=lf

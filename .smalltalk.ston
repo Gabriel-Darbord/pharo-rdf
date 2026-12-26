@@ -1,0 +1,13 @@
+SmalltalkCISpec {
+  #loading : [
+    SCIMetacelloLoadSpec {
+      #baseline : 'RDF',
+      #directory : 'src',
+      #load : [ 'Tests', 'Benchmarks' ],
+      #platforms : [ #pharo ]
+    }
+  ],
+  #testing : {
+    #packages : [ 'RDF-Tests', 'RDF-Conformance-Tests' ]
+  }
+}
