@@ -58,14 +58,20 @@ LDIsomorphism >> mapByColor: aColoring to: otherColoring into: aMapping [
 	"Each color has one node on each side. Check it on the facts, because two colors can be the same by chance."
 
 	| pairs others facts |
+	aColoring quads size = otherColoring quads size ifFalse: [ ^ false ].
 	others := otherColoring nodesByColor.
 	pairs := IdentityDictionary new.
-	aColoring nodesByColor keysAndValuesDo: [ :color :node | pairs at: node put: (others at: color) ].
+	aColoring nodesByColor keysAndValuesDo: [ :color :node |
+			| other |
+			other := others at: color.
+			(aColoring twinsOf: node) size = (otherColoring twinsOf: other) size ifFalse: [ ^ false ].
+			pairs at: node put: other.
+			(aColoring twinsOf: node) with: (otherColoring twinsOf: other) do: [ :twin :otherTwin | pairs at: twin put: otherTwin ] ].
 	facts := otherColoring quads asSet.
 	(aColoring quads allSatisfy: [ :quad | facts includes: (quad collect: [ :term | pairs at: term ifAbsent: [ term ] ]) ]) ifFalse: [
 		^ false ].
 	aMapping addAll: pairs.
-	^ aColoring quads size = otherColoring quads size
+	^ true
 ]
 
 { #category : 'computing' }

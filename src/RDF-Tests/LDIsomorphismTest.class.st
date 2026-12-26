@@ -24,6 +24,21 @@ LDIsomorphismTest >> graphOfEdges: pairs [
 	^ graph
 ]
 
+{ #category : 'private' }
+LDIsomorphismTest >> graphWithValues: anInteger each: aBlock [
+	"One blank node leads to many others. The block can add facts about each of them."
+
+	| graph root |
+	graph := LDGraph new.
+	root := LDBlankNode new.
+	anInteger timesRepeat: [
+			| node |
+			node := LDBlankNode new.
+			graph addSubject: root predicate: (LDRdf iri: 'value') object: node.
+			aBlock value: graph value: node ].
+	^ graph
+]
+
 { #category : 'running' }
 LDIsomorphismTest >> ringsOf: sizes [
 
@@ -80,6 +95,27 @@ LDIsomorphismTest >> testFactsWithoutBlankNodesCount [
 ]
 
 { #category : 'tests' }
+LDIsomorphismTest >> testGroupsOfTwinsAreFoundApart [
+	"Two groups of twins can get the same number by chance. Then both come as one group, and only the facts tell them apart."
+
+	| nodes facts found |
+	nodes := (1 to: 6) collect: [ :each | LDBlankNode new ].
+	facts := IdentityDictionary new.
+	nodes withIndexDo: [ :node :index | facts at: node put: index \\ 2 ].
+	found := OrderedCollection new.
+	(LDNodeColoring on: #(  )) twinsAmong: nodes facts: facts do: [ :node :others | found add: { node } , others ].
+	self assert: found asArray equals: {
+			{
+				nodes first.
+				nodes third.
+				nodes fifth }.
+			{
+				nodes second.
+				nodes fourth.
+				nodes sixth } }
+]
+
+{ #category : 'tests' }
 LDIsomorphismTest >> testLabelsDoNotMatter [
 
 	self assert: ((self ringsOf: #( 5 )) isIsomorphicTo: (self ringsOf: #( 5 ))).
@@ -101,6 +137,28 @@ LDIsomorphismTest >> testManyNodesThatLookTheSame [
 						         'a' } ].
 		         graph ].
 	self assert: (build value isIsomorphicTo: build value)
+]
+
+{ #category : 'tests' }
+LDIsomorphismTest >> testManyValuesThatAreAlikeButNoTwins [
+	"Each value has a node of its own. More than thirty of them once ended in an endless search, as the colors fell together."
+
+	| block |
+	block := [ :facts :node | facts addSubject: node predicate: (LDRdf iri: 'value') object: LDBlankNode new ].
+	self assert: ((self graphWithValues: 60 each: block) isIsomorphicTo: (self graphWithValues: 60 each: block)).
+	self deny: ((self graphWithValues: 60 each: block) isIsomorphicTo: (self graphWithValues: 61 each: block))
+]
+
+{ #category : 'tests' }
+LDIsomorphismTest >> testManyValuesThatAreTwins [
+
+	| graph copy |
+	graph := self graphWithValues: 2000 each: [ :facts :node | facts addSubject: node predicate: LDRdf type object: LDRdf type ].
+	copy := self graphWithValues: 2000 each: [ :facts :node | facts addSubject: node predicate: LDRdf type object: LDRdf type ].
+	self assert: (graph isIsomorphicTo: copy).
+	self assert: (LDIsomorphism from: graph to: copy) mapping size equals: 2001.
+	self deny: (graph isIsomorphicTo:
+			 (self graphWithValues: 1999 each: [ :facts :node | facts addSubject: node predicate: LDRdf type object: LDRdf type ]))
 ]
 
 { #category : 'tests' }

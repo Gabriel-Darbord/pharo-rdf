@@ -2,13 +2,16 @@
 I give a number, called a color, to each blank node of some facts. The color depends only on the facts around the node, and not on its label. So the same node in a copy of the facts has the same color.
 
 I start with one color for all, and compute new ones from the colors of the neighbors until there are no more different colors than before. LDIsomorphism uses me.
+
+Some nodes are twins: they have exactly the same facts, as the two values in ""_:x :has [], []"". I keep one of them, and its first color says how many it stands for. So a node with a thousand such values costs no more than a node with one.
 "
 Class {
 	#name : 'LDNodeColoring',
 	#superclass : 'Object',
 	#instVars : [
 		'quads',
-		'colors'
+		'colors',
+		'twins'
 	],
 	#category : 'RDF-Core-Graphs',
 	#package : 'RDF-Core',
@@ -88,12 +91,39 @@ LDNodeColoring >> colorOf: aTerm [
 ]
 
 { #category : 'private' }
-LDNodeColoring >> mix: anInteger with: otherInteger [
-	"A number of 56 bits, in two halves. The order of the two numbers matters."
+LDNodeColoring >> factsAround: nodes [
+	"A dictionary with the facts of each of the nodes. In a fact, nil is in the place of the node, and the second part says where this is."
 
-	| low high |
-	low := ((anInteger bitAnd: 16rFFFFFFF) hashMultiply + otherInteger bitAnd: 16rFFFFFFF) hashMultiply.
-	high := (((anInteger bitShift: -28) + low) hashMultiply + (otherInteger bitShift: -28) bitAnd: 16rFFFFFFF) hashMultiply.
+	| facts |
+	facts := IdentityDictionary new.
+	nodes do: [ :node | facts at: node put: Set new ].
+	quads do: [ :quad |
+			quad do: [ :node |
+					facts at: node ifPresent: [ :known |
+							known add: {
+									(quad collect: [ :term |
+											 term == node
+												 ifTrue: [ nil ]
+												 ifFalse: [ term ] ]).
+									(quad collect: [ :term | term == node ]) } ] ] ].
+	^ facts
+]
+
+{ #category : 'private' }
+LDNodeColoring >> mix: anInteger with: otherInteger [
+	"A number of 56 bits, in two halves that depend on both numbers in different ways. The order of the two matters. The shifts are needed: with products and sums alone, different numbers fall together after some rounds."
+
+	| low high otherLow otherHigh |
+	low := anInteger bitAnd: 16rFFFFFFF.
+	high := (anInteger bitShift: -28) bitAnd: 16rFFFFFFF.
+	otherLow := otherInteger bitAnd: 16rFFFFFFF.
+	otherHigh := (otherInteger bitShift: -28) bitAnd: 16rFFFFFFF.
+	otherLow := (low + otherHigh) hashMultiply bitXor: otherLow.
+	otherHigh := (high + otherInteger bitAnd: 16rFFFFFFF) hashMultiply bitXor: low.
+	low := (otherLow bitXor: otherLow >> 13) hashMultiply.
+	high := (otherHigh bitXor: otherHigh >> 15) hashMultiply.
+	low := (low + high) hashMultiply.
+	high := (high bitXor: low >> 9) hashMultiply.
 	^ (high bitShift: 28) + low
 ]
 
@@ -112,6 +142,26 @@ LDNodeColoring >> nodesWithColor: aColor [
 	^ Array streamContents: [ :stream | colors keysAndValuesDo: [ :node :color | color = aColor ifTrue: [ stream nextPut: node ] ] ]
 ]
 
+{ #category : 'private' }
+LDNodeColoring >> nodesWithSimilarFacts [
+	"Groups of two nodes or more. A number made from the facts of a node separates nearly all that are not twins."
+
+	| sums groups |
+	sums := IdentityDictionary new: colors size.
+	quads do: [ :quad |
+			quad asIdentitySet do: [ :node |
+					(node isNotNil and: [ node isBlankNode ]) ifTrue: [
+							| fact |
+							fact := quad inject: 7 into: [ :sum :term |
+									        self mix: sum with: (term == node
+											         ifTrue: [ 0 ]
+											         ifFalse: [ term hash ]) ].
+							sums at: node put: (sums at: node ifAbsent: [ 0 ]) + fact ] ] ].
+	groups := Dictionary new.
+	sums keysAndValuesDo: [ :node :sum | (groups at: sum ifAbsentPut: [ OrderedCollection new ]) add: node ].
+	^ groups values select: [ :each | each size > 1 ]
+]
+
 { #category : 'accessing' }
 LDNodeColoring >> quads [
 
@@ -120,14 +170,16 @@ LDNodeColoring >> quads [
 
 { #category : 'computing' }
 LDNodeColoring >> refine [
-	"Compute the colors again and again, until this separates no more nodes."
+	"Compute the colors again and again, until this separates no more nodes. Two colors can fall together by chance: then I keep the colors from before, so that each choice of LDIsomorphism leaves fewer nodes to choose from."
 
-	| count newCount |
+	| count newCount previous |
 	newCount := self colorCount.
 	[
 		count := newCount.
+		previous := colors.
 		self refineOnce.
 		newCount := self colorCount.
+		newCount < count ifTrue: [ colors := previous ].
 		newCount > count and: [ newCount < colors size ] ] whileTrue
 ]
 
@@ -147,6 +199,24 @@ LDNodeColoring >> refineOnce [
 	colors := sums associations inject: (IdentityDictionary new: colors size) into: [ :new :each |
 			          new at: each key put: (self mix: (colors at: each key) with: each value).
 			          new ]
+]
+
+{ #category : 'private' }
+LDNodeColoring >> removeTwins [
+	"Keep one node of each group of twins, and give it a color that says how many there are."
+
+	| groups facts removed |
+	groups := self nodesWithSimilarFacts.
+	groups ifEmpty: [ ^ self ].
+	facts := self factsAround: groups flattened.
+	removed := IdentitySet new.
+	groups do: [ :nodes |
+			self twinsAmong: nodes facts: facts do: [ :node :others |
+					twins at: node put: others.
+					colors at: node put: (self mix: 1 with: others size).
+					removed addAll: others ] ].
+	removed do: [ :each | colors removeKey: each ].
+	quads := quads reject: [ :quad | quad anySatisfy: [ :term | removed includes: term ] ]
 ]
 
 { #category : 'private' }
@@ -170,6 +240,8 @@ LDNodeColoring >> setQuads: aCollection [
 	quads := aCollection.
 	colors := IdentityDictionary new.
 	self blankNodesDo: [ :node | colors at: node put: 1 ].
+	twins := IdentityDictionary new.
+	colors size > 2 ifTrue: [ self removeTwins ].
 	self refine
 ]
 
@@ -182,7 +254,7 @@ LDNodeColoring >> signature [
 
 { #category : 'accessing' }
 LDNodeColoring >> size [
-	"The number of blank nodes."
+	"The number of blank nodes. Twins count as one."
 
 	^ colors size
 ]
@@ -196,4 +268,29 @@ LDNodeColoring >> smallestGroup [
 	groups := Dictionary new.
 	colors keysAndValuesDo: [ :node :color | (groups at: color ifAbsentPut: [ OrderedCollection new ]) add: node ].
 	^ (groups associations select: [ :each | each value size > 1 ]) detectMin: [ :each | each value size << 60 + each key ]
+]
+
+{ #category : 'private' }
+LDNodeColoring >> twinsAmong: nodes facts: facts do: aBlock [
+	"The nodes can be of several groups of twins, when the numbers of these are the same by chance. The block gets the first node of each group, and the others."
+
+	| rest |
+	rest := nodes.
+	[ rest size > 1 ] whileTrue: [
+			| first others |
+			first := rest first.
+			others := OrderedCollection new.
+			rest := rest allButFirst reject: [ :each |
+					        | isTwin |
+					        isTwin := (facts at: each) = (facts at: first).
+					        isTwin ifTrue: [ others add: each ].
+					        isTwin ].
+			others ifNotEmpty: [ aBlock value: first value: others ] ]
+]
+
+{ #category : 'accessing' }
+LDNodeColoring >> twinsOf: aNode [
+	"The other nodes that this one stands for."
+
+	^ twins at: aNode ifAbsent: [ #(  ) ]
 ]
