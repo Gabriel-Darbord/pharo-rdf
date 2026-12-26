@@ -1,7 +1,7 @@
 # Your own objects as facts
 
-There is no magic here: a method of yours writes the facts of an object into a
-graph. This page shows a way that stays simple.
+A method of yours writes the facts of an object into a graph. This page shows a
+simple way to do it.
 
 ## Give each object a name
 

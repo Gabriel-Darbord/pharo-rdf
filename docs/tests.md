@@ -114,7 +114,7 @@ known faults would hide the rest. It says so where it does.
 
 ## Planted faults
 
-A check is worth something only when it finds faults. `LDPlantedFaultTest` puts
+`LDPlantedFaultTest` shows that the checks find faults. It puts
 faults into the code, runs the checks, and wants them to fail:
 
 - the filter of an `OPTIONAL` is in the wrong place,

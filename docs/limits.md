@@ -18,8 +18,8 @@ find a `:Student`, also when a fact says that each student is a person. Write
 follow `rdfs:subClassOf`, as their standard says. For rules, look at
 [pharo-datalog](https://github.com/Gabriel-Darbord/pharo-datalog).
 
-**Storage.** The facts are in memory. A graph must fit there, and saving the image
-is the only thing that keeps it, next to writing a file.
+**Storage.** The facts are in memory. A graph must fit there, and it is kept when
+you save the image or write a file.
 
 **JSON-LD, RDFa, Microdata.** No reader and no writer.
 

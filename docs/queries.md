@@ -151,7 +151,8 @@ what the code does.
   digits.
 - A cast gives the usual text of the value: `xsd:integer("007")` is `7`.
 - `YEAR`, `MONTH` and `DAY` also take an `xsd:date`.
-- `UCASE` and `LCASE` change each character on its own, so `ß` stays `ß`.
+- `UCASE` and `LCASE` change each character on its own. So `ß` becomes `ẞ`, and not
+  `SS`.
 - A function that nobody defined is an `LDError` for the whole query.
 
 An error in the text of a query is an `LDSyntaxError`, with the line and the
