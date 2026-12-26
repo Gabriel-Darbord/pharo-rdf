@@ -105,7 +105,7 @@ LDValidation >> is: aTerm instanceOf: aClass [
 
 	| found |
 	found := self subclassesOf: aClass.
-	aTerm isLiteral ifTrue: [ ^ false ].
+	aTerm isLiteralTerm ifTrue: [ ^ false ].
 	^ (graph objectsOf: aTerm predicate: LDRdf type) anySatisfy: [ :each | found includes: each ]
 ]
 

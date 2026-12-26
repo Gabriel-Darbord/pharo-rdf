@@ -34,7 +34,7 @@ LDLessThanConstraint >> explain: aFault [
 LDLessThanConstraint >> is: aTerm right: other [
 	"Two IRIs cannot be compared, so they are wrong."
 
-	(aTerm isLiteral and: [ other isLiteral ]) ifFalse: [ ^ false ].
+	(aTerm isLiteralTerm and: [ other isLiteralTerm ]) ifFalse: [ ^ false ].
 	^ self isLiteral: aTerm right: other
 ]
 

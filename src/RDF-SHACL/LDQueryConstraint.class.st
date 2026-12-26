@@ -99,7 +99,7 @@ LDQueryConstraint >> setValidator: anLDValidator names: aCollection [
 { #category : 'private' }
 LDQueryConstraint >> textOf: aTerm [
 
-	^ aTerm isLiteral
+	^ aTerm isLiteralTerm
 		  ifTrue: [ aTerm lexical ]
 		  ifFalse: [ self nameOf: aTerm ]
 ]

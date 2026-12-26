@@ -118,7 +118,7 @@ LDRdfXmlWriter >> writeProperty: aName object: aTerm [
 		tab;
 		nextPut: $<;
 		nextPutAll: aName.
-	aTerm isLiteral ifFalse: [
+	aTerm isLiteralTerm ifFalse: [
 			self writeTerm: aTerm as: 'rdf:resource'.
 			^ stream nextPutAll: '/>' ].
 	aTerm language ifNotNil: [ :language | self writeAttribute: 'xml:lang' value: language ].

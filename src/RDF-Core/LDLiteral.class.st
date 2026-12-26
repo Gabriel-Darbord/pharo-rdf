@@ -110,7 +110,7 @@ LDLiteral >> hasSameLanguageAs: aLiteral [
 { #category : 'comparing' }
 LDLiteral >> hasSameValueAs: aTerm [
 
-	aTerm isLiteral ifFalse: [ ^ false ].
+	aTerm isLiteralTerm ifFalse: [ ^ false ].
 	(self isComparableWith: aTerm) ifTrue: [ ^ self type is: self equalTo: aTerm ].
 	self = aTerm ifTrue: [ ^ true ].
 	"The value of a text with a language is never the value of another literal. Of all others, the standard says that a difference is not known."
@@ -138,7 +138,7 @@ LDLiteral >> isIllTyped [
 ]
 
 { #category : 'testing' }
-LDLiteral >> isLiteral [
+LDLiteral >> isLiteralTerm [
 
 	^ true
 ]
@@ -168,7 +168,7 @@ LDLiteral >> isText [
 LDLiteral >> isValueLessThan: aTerm [
 	"Answer true or false, or nil when the two have no order."
 
-	^ (aTerm isLiteral and: [ self isComparableWith: aTerm ])
+	^ (aTerm isLiteralTerm and: [ self isComparableWith: aTerm ])
 		  ifTrue: [ self type is: self lessThan: aTerm ]
 		  ifFalse: [ nil ]
 ]

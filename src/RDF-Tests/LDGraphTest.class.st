@@ -56,7 +56,7 @@ LDGraphTest >> testAddRefusesWhatIsNoFact [
 						(self ex: 'a').
 						1 } ]
 		raise: LDInvalidTerm.
-	self assert: graph size equals: 0
+	self assertEmpty: graph
 ]
 
 { #category : 'tests' }

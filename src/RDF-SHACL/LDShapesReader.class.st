@@ -119,7 +119,7 @@ LDShapesReader >> nodesWithTarget [
 LDShapesReader >> numberFrom: aTerm for: aName [
 	"A whole number from 0."
 
-	(aTerm isLiteral and: [ aTerm datatype = LDXsd integer and: [ aTerm value isInteger and: [ aTerm value >= 0 ] ] ]) ifFalse: [
+	(aTerm isLiteralTerm and: [ aTerm datatype = LDXsd integer and: [ aTerm value isInteger and: [ aTerm value >= 0 ] ] ]) ifFalse: [
 		self refuse: aTerm for: aName because: 'a whole number' ].
 	^ aTerm value
 ]
@@ -201,7 +201,7 @@ LDShapesReader >> shapeAt: aNode [
 	"The same node is always the same shape. It is known before its rules are read, because they can lead back to it."
 
 	| shape path |
-	aNode isLiteral ifTrue: [ LDError signal: 'A literal cannot be a shape: ' , aNode asNTriples ].
+	aNode isLiteralTerm ifTrue: [ LDError signal: 'A literal cannot be a shape: ' , aNode asNTriples ].
 	^ shapes at: aNode ifAbsent: [
 			  path := self valueOf: #path at: aNode.
 			  shape := path ifNil: [ LDNodeShape new ] ifNotNil: [ LDPropertyShape new setPath: ((LDPathReader on: graph) at: path) ].

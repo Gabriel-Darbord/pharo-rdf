@@ -12,7 +12,7 @@ Class {
 { #category : 'checking' }
 LDLimitConstraint >> accepts: aTerm in: anLDValidation [
 
-	^ aTerm isLiteral and: [ self fits: aTerm ]
+	^ aTerm isLiteralTerm and: [ self fits: aTerm ]
 ]
 
 { #category : 'explaining' }
@@ -49,6 +49,6 @@ LDLimitConstraint >> relation [
 { #category : 'initialization' }
 LDLimitConstraint >> setValue: aTerm from: aShapesReader [
 
-	aTerm isLiteral ifFalse: [ aShapesReader refuse: aTerm for: self class parameter because: 'a literal' ].
+	aTerm isLiteralTerm ifFalse: [ aShapesReader refuse: aTerm for: self class parameter because: 'a literal' ].
 	parameter := aTerm
 ]

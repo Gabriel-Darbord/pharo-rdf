@@ -31,6 +31,6 @@ LDClassConstraint >> explanation [
 LDClassConstraint >> setValue: aTerm from: aShapesReader [
 	"A class can be a blank node in the graph of shapes, so it is not refused, but no node of other graphs is an instance of it."
 
-	aTerm isLiteral ifTrue: [ aShapesReader refuse: aTerm for: #class because: 'an IRI' ].
+	aTerm isLiteralTerm ifTrue: [ aShapesReader refuse: aTerm for: #class because: 'an IRI' ].
 	parameter := aTerm
 ]

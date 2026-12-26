@@ -49,7 +49,7 @@ LDPathReader >> at: aNode [
 
 	| path |
 	aNode isIri ifTrue: [ ^ aNode asPath ].
-	(aNode isLiteral or: [ open includes: aNode ]) ifTrue: [ self refuse: aNode ].
+	(aNode isLiteralTerm or: [ open includes: aNode ]) ifTrue: [ self refuse: aNode ].
 	open add: aNode.
 	path := (graph objectsOf: aNode predicate: LDRdf first)
 		        ifEmpty: [ self readStepAt: aNode ]

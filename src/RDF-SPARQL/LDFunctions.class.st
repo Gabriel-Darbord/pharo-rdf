@@ -119,7 +119,7 @@ LDFunctions >> convert: aTerm to: anIri [
 	"The table is in part 17.5 of SPARQL 1.1 Query. A text is read as a literal of the new datatype. The result has the usual text of its value, as true for 1."
 
 	anIri = LDXsd string ifTrue: [ ^ self convertToString: aTerm ].
-	aTerm isLiteral ifFalse: [ ^ nil ].
+	aTerm isLiteralTerm ifFalse: [ ^ nil ].
 	(self isPlain: aTerm) ifTrue: [ ^ self read: aTerm lexical as: anIri ].
 	aTerm datatype = anIri ifTrue: [ ^ self read: aTerm lexical as: anIri ].
 	aTerm value ifNil: [ ^ nil ].
@@ -152,7 +152,7 @@ LDFunctions >> convertToString: aTerm [
 	"XPath writes a double between a millionth and a million, and zero, without an exponent."
 
 	| value text |
-	(aTerm isLiteral and: [ aTerm isText not ]) ifFalse: [ ^ self textOf: aTerm ].
+	(aTerm isLiteralTerm and: [ aTerm isText not ]) ifFalse: [ ^ self textOf: aTerm ].
 	value := aTerm value ifNil: [ ^ nil ].
 	text := aTerm type lexicalOf: value.
 	value isFloat ifFalse: [ ^ text asRdfTerm ].
@@ -177,7 +177,7 @@ LDFunctions >> convertedDatatypes [
 { #category : 'terms' }
 LDFunctions >> datatypeOf: aTerm [
 
-	^ aTerm isLiteral
+	^ aTerm isLiteralTerm
 		  ifTrue: [ aTerm datatype ]
 		  ifFalse: [ nil ]
 ]
@@ -315,7 +315,7 @@ LDFunctions >> isIri: aTerm [
 { #category : 'testing' }
 LDFunctions >> isLiteral: aTerm [
 
-	^ aTerm isLiteral asRdfTerm
+	^ aTerm isLiteralTerm asRdfTerm
 ]
 
 { #category : 'testing' }
@@ -334,7 +334,7 @@ LDFunctions >> isPlain: aTerm [
 { #category : 'terms' }
 LDFunctions >> languageOf: aTerm [
 
-	^ aTerm isLiteral
+	^ aTerm isLiteralTerm
 		  ifTrue: [ (aTerm language ifNil: [ '' ]) asRdfTerm ]
 		  ifFalse: [ nil ]
 ]
@@ -440,7 +440,7 @@ LDFunctions >> numberFrom: aTerm with: aBlock [
 LDFunctions >> part: aLetter of: aTerm with: aBlock [
 	"A part of a date or a time, when its datatype has the part."
 
-	(aTerm isLiteral and: [ aTerm type hasPart: aLetter ]) ifFalse: [ ^ nil ].
+	(aTerm isLiteralTerm and: [ aTerm type hasPart: aLetter ]) ifFalse: [ ^ nil ].
 	^ aTerm value ifNotNil: aBlock
 ]
 

@@ -84,6 +84,13 @@ LDTerm >> isIri [
 	^ false
 ]
 
+{ #category : 'testing' }
+LDTerm >> isLiteralTerm [
+	"Not #isLiteral: Pharo asks this to know what can stand in source code."
+
+	^ false
+]
+
 { #category : 'index' }
 LDTerm >> leafAdding: aTerm [
 	"Answer the leaf that has my term and the other one. It is always another object: the caller knows that the term is not here yet."

@@ -9,7 +9,7 @@ LDLinkPath >> addTo: aGraph [
 { #category : '*RDF-SHACL' }
 LDLinkPath >> wayFrom: aNode to: anEnd in: aGraph [
 
-	aNode isLiteral ifTrue: [ ^ nil ].
+	aNode isLiteralTerm ifTrue: [ ^ nil ].
 	^ (aGraph includesSubject: aNode predicate: predicate object: anEnd) ifTrue: [
 		  { (LDTriple subject: aNode predicate: predicate object: anEnd) } ]
 ]

@@ -18,7 +18,7 @@ LDDatatypeConstraint class >> parameter [
 { #category : 'checking' }
 LDDatatypeConstraint >> accepts: aTerm in: anLDValidation [
 
-	^ aTerm isLiteral and: [ aTerm datatype = parameter and: [ aTerm isIllTyped not ] ]
+	^ aTerm isLiteralTerm and: [ aTerm datatype = parameter and: [ aTerm isIllTyped not ] ]
 ]
 
 { #category : 'explaining' }

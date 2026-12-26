@@ -61,7 +61,7 @@ LDInspectorTest >> testFactsOfAGraph [
 	self
 		assertCollection: (self rowsOf: pane)
 		includesAll: #( #( ':ana' ':age' '42' ) #( ':ana' 'rdf:type' ':Person' ) #( ':bo' ':name' '"Bo"' ) ).
-	self assert: (pane items allSatisfy: [ :each | each target isKindOf: LDNode ])
+	pane items do: [ :each | self assert: each target class equals: LDNode ]
 ]
 
 { #category : 'tests' }

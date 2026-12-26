@@ -40,7 +40,7 @@ LDUniqueLanguageConstraint >> repeatedLanguagesOf: values [
 
 	| found |
 	found := Bag new.
-	values do: [ :each | (each isLiteral and: [ each language isNotNil ]) ifTrue: [ found add: each language asLowercase ] ].
+	values do: [ :each | (each isLiteralTerm and: [ each language isNotNil ]) ifTrue: [ found add: each language asLowercase ] ].
 	^ found asSet select: [ :each | (found occurrencesOf: each) > 1 ]
 ]
 

@@ -99,7 +99,7 @@ LDFault >> factsDo: aBlock [
 { #category : 'private' }
 LDFault >> factsOfNode [
 
-	^ (focusNode isLiteral
+	^ (focusNode isLiteralTerm
 		   ifTrue: [ validation graph triplesWithSubject: nil predicate: nil object: focusNode ]
 		   ifFalse: [ validation graph triplesWithSubject: focusNode predicate: nil object: nil ]) asArray
 ]

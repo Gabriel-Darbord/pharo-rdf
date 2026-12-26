@@ -40,7 +40,7 @@ LDNodeKindConstraint >> explanation [
 LDNodeKindConstraint >> kindOf: aTerm [
 
 	aTerm isIri ifTrue: [ ^ #IRI ].
-	^ aTerm isLiteral
+	^ aTerm isLiteralTerm
 		  ifTrue: [ #Literal ]
 		  ifFalse: [ #BlankNode ]
 ]

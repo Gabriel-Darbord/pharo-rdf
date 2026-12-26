@@ -20,7 +20,7 @@ LDLanguageConstraint >> accepts: aTerm in: anLDValidation [
 	"The language en stands also for en-GB, and * for every language."
 
 	| language |
-	(aTerm isLiteral and: [ aTerm language isNotNil ]) ifFalse: [ ^ false ].
+	(aTerm isLiteralTerm and: [ aTerm language isNotNil ]) ifFalse: [ ^ false ].
 	language := aTerm language asLowercase.
 	^ parameter anySatisfy: [ :each | each = '*' or: [ language = each or: [ language beginsWith: each , '-' ] ] ]
 ]
