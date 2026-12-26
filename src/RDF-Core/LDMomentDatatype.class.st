@@ -60,6 +60,15 @@ LDMomentDatatype >> lexicalOf: aMoment [
 			  aMoment offset ifNotNil: [ :offset | stream nextPutAll: (self textOfOffset: offset) ] ]
 ]
 
+{ #category : 'reading' }
+LDMomentDatatype >> moveHour24Of: aMoment [
+	"The end of a day is the beginning of the next one. A time has no day, so there it is the beginning of any day."
+
+	aMoment hour = 24 ifFalse: [ ^ self ].
+	aMoment hour: 0.
+	(self hasPart: $D) ifTrue: [ aMoment goToNextDay ]
+]
+
 { #category : 'values' }
 LDMomentDatatype >> objectFor: aMoment [
 
@@ -187,9 +196,9 @@ LDMomentDatatype >> valueOf: aLiteral [
 	layout do: [ :each | (self readPart: each from: stream into: moment) ifFalse: [ ^ nil ] ].
 	(self readOffsetFrom: stream into: moment) ifFalse: [ ^ nil ].
 	(self requiresOffset and: [ moment offset isNil ]) ifTrue: [ ^ nil ].
-	^ moment isValid
-		  ifTrue: [ moment ]
-		  ifFalse: [ nil ]
+	moment isValid ifFalse: [ ^ nil ].
+	self moveHour24Of: moment.
+	^ moment
 ]
 
 { #category : 'accessing' }

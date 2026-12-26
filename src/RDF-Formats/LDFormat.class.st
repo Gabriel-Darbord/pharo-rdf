@@ -225,8 +225,12 @@ LDFormat >> write: aGraphOrDataset on: aStream [
 
 { #category : 'writing' }
 LDFormat >> write: aGraphOrDataset toFile: aFileReference [
-	"Replace the file when it exists."
+	"Replace the file when it exists. The text goes to another file first, so the old one stays when the graph cannot be written."
 
-	aFileReference ensureDelete.
-	aFileReference writeStreamEncoded: 'utf8' do: [ :stream | self write: aGraphOrDataset on: stream ]
+	| new |
+	new := aFileReference parent / (aFileReference basename , '.' , UUID new asString36).
+	[
+		new writeStreamEncoded: 'utf8' do: [ :stream | self write: aGraphOrDataset on: stream ].
+		aFileReference ensureDelete.
+		new renameTo: aFileReference basename ] ifCurtailed: [ new ensureDelete ]
 ]

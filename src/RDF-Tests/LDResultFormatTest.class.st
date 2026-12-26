@@ -91,6 +91,16 @@ LDResultFormatTest >> testCsv [
 ]
 
 { #category : 'tests' }
+LDResultFormatTest >> testDamagedTsv [
+
+	| tsv |
+	tsv := LDResultFormat tsv.
+	{ '?a b<c|1'. '?a	?a|1	2'. '?|1'. 'a|1'. '?a |1'. '?a#b|1'. '$a|1'. '?a|1 2'. '?a|1 # 2'. '?a|"x" #"'. '?a|_:'. '?a|_:b c' } do: [
+		:each | self should: [ tsv read: (each copyReplaceAll: '|' with: String lf) ] raise: LDError ].
+	self should: [ tsv read: '?a' , String cr , '1' , String cr ] raise: LDError
+]
+
+{ #category : 'tests' }
 LDResultFormatTest >> testFind [
 
 	self assert: (LDResultFormat forFileName: 'answer.srx') name equals: LDResultFormat xml name.
@@ -128,4 +138,23 @@ LDResultFormatTest >> testSameNodeKeepsItsName [
 					          node.
 					          node } })).
 	self assert: (read first at: #a) equals: (read first at: #b)
+]
+
+{ #category : 'tests' }
+LDResultFormatTest >> testTsvWithCrLf [
+
+	self assert: ((LDResultFormat tsv read: (String crlf join: #( '?a' '1' '"x"@en' '' ))) valuesOf: 'a') asArray equals: {
+			1 asRdfTerm.
+			(LDLiteral string: 'x' language: 'en') }
+]
+
+{ #category : 'tests' }
+LDResultFormatTest >> testXmlWithANameTwice [
+
+	| start |
+	start := '<sparql xmlns="http://www.w3.org/2005/sparql-results#"><head><variable name="a"/><variable name="a"/></head><results><result><binding name="a"><literal>1</literal></binding>'.
+	self assert: (LDResultFormat xml read: start , '</result></results></sparql>') rows equals: { { '1' asRdfTerm } }.
+	self
+		should: [ LDResultFormat xml read: start , '<binding name="a"><literal>2</literal></binding></result></results></sparql>' ]
+		raise: LDError
 ]

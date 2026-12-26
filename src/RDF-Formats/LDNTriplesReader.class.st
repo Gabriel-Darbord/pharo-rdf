@@ -83,6 +83,12 @@ LDNTriplesReader >> resolve: aString [
 	^ LDIri unchecked: aString
 ]
 
+{ #category : 'terms' }
+LDNTriplesReader >> skipBetweenTokens [
+
+	self skipBlanks
+]
+
 { #category : 'reading' }
 LDNTriplesReader >> skipBlanks [
 	"Go over spaces and a comment, but stay on the line."

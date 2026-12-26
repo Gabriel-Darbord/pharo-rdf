@@ -70,10 +70,12 @@ LDXmlResultReader >> readRow [
 	[
 		xml nextElement.
 		xml isAtEnd ] whileFalse: [
-			| name |
+			| name place |
 			(self isAt: 'binding') ifFalse: [ xml signal: 'The element "binding" must be here.' ].
 			name := self attribute: 'name'.
-			row at: (variables indexOf: name ifAbsent: [ xml signal: 'No variable has the name ' , name ]) put: self readTerm.
+			place := variables indexOf: name ifAbsent: [ xml signal: 'No variable has the name ' , name ].
+			(row at: place) ifNotNil: [ xml signal: 'This result has two values for ' , name ].
+			row at: place put: self readTerm.
 			self closeElement ].
 	^ row
 ]
@@ -120,11 +122,15 @@ LDXmlResultReader >> readText [
 
 { #category : 'private' }
 LDXmlResultReader >> readVariables [
+	"The values come by name, so a name that is there twice is one variable."
 
 	variables := OrderedCollection new.
 	[
 		xml nextElement.
 		xml isAtEnd ] whileFalse: [
-			(self isAt: 'variable') ifTrue: [ variables add: (self attribute: 'name') ].
+			(self isAt: 'variable') ifTrue: [
+					| name |
+					name := self attribute: 'name'.
+					(variables includes: name) ifFalse: [ variables add: name ] ].
 			self closeElement ]
 ]

@@ -127,6 +127,34 @@ LDTurtleTest >> testRelativeAddress [
 ]
 
 { #category : 'tests' }
+LDTurtleTest >> testSpacesInALiteral [
+	"The language, ^^ and the IRI are parts of their own."
+
+	| tagged typed |
+	tagged := { '"x" @en'. '"x"	@en' }.
+	typed := { '"x"^^ <http://c>'. '"x" ^^<http://c>'. '"x"	^^  <http://c>' }.
+	{
+		[ :text | LDGraph fromTurtle: text ].
+		[ :text | LDGraph fromNTriples: text ] } do: [ :read |
+			tagged do: [ :each |
+					self
+						assert: (read value: '<http://a> <http://b> ' , each , ' .') triples first object
+						equals: (LDLiteral string: 'x' language: 'en') ].
+			typed do: [ :each |
+					self
+						assert: (read value: '<http://a> <http://b> ' , each , ' .') triples first object
+						equals: (LDLiteral lexical: 'x' datatype: 'http://c' asIri) ] ].
+	self
+		assert:
+			(LDGraph fromTurtle: 'PREFIX : <http://> <http://a> <http://b> "x" # a comment' , String lf , '^^' , String lf , ':c .')
+				triples first object
+		equals: (LDLiteral lexical: 'x' datatype: 'http://c' asIri).
+	{ '"x" @ en'. '"x" ^ ^<http://c>'. '"x" ^^' } do: [ :each |
+		self should: [ LDGraph fromTurtle: '<http://a> <http://b> ' , each , ' .' ] raise: LDSyntaxError ].
+	self should: [ LDGraph fromNTriples: '<http://a> <http://b> "x"' , String lf , '@en .' ] raise: LDSyntaxError
+]
+
+{ #category : 'tests' }
 LDTurtleTest >> testTwoNodesWithOneLabelAreWrittenApart [
 
 	| graph |

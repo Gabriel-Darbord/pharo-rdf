@@ -7,6 +7,21 @@ Class {
 }
 
 { #category : 'tests' }
+LDFormatTest >> testFileStaysWhenTheGraphCannotBeWritten [
+
+	| directory file |
+	directory := FileSystem memory workingDirectory.
+	file := directory / 'x.rdf'.
+	(LDGraph fromTurtle: '<http://a> <http://b> "old" .') writeToFile: file.
+	{ '<http://a> <http://b/1> "new" .'. '<http://a> <http://b> "\u0001" .' } do: [ :each |
+			self should: [ (LDGraph fromTurtle: each) writeToFile: file ] raise: LDError.
+			self assert: (LDGraph fromFile: file) asNTriples equals: '<http://a> <http://b> "old" .' , String lf.
+			self assertCollection: directory fileNames asArray hasSameElements: #( 'x.rdf' ) ].
+	(LDGraph fromTurtle: '<http://a> <http://b> "new" .') writeToFile: file.
+	self assert: (LDGraph fromFile: file) asNTriples equals: '<http://a> <http://b> "new" .' , String lf
+]
+
+{ #category : 'tests' }
 LDFormatTest >> testFiles [
 
 	| graph directory |

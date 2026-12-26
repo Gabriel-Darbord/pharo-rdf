@@ -31,9 +31,13 @@ LDSelect >> certainColumns [
 
 { #category : 'accessing' }
 LDSelect >> columns [
-	"The variables of my answer."
+	"The variables of my answer. A name that stands twice in the text is one column."
 
-	^ projection ifNil: [ self visibleVariables ] ifNotNil: [ projection collect: [ :each | each key ] ]
+	| found |
+	projection ifNil: [ ^ self visibleVariables ].
+	found := OrderedCollection new.
+	projection do: [ :each | (found includes: each key) ifFalse: [ found add: each key ] ].
+	^ found
 ]
 
 { #category : 'building' }

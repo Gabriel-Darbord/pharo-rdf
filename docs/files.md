@@ -68,8 +68,11 @@ graphs in every format.
 - Prefixes come from the file that was read, or from
   `aGraph prefixes at: 'foaf' put: 'http://xmlns.com/foaf/0.1/'`.
 - RDF/XML cannot write every graph. Its predicates must be names of XML, and it
-  has no way to write a few characters, such as the one with the number 0. The writer signals an `LDError` for
-  such a graph.
+  has no way to write a few characters, such as the one with the number 0. The
+  writer signals an `LDError` for such a graph.
+
+When a graph cannot be written, `writeToFile:` leaves the file that was there as it
+was.
 
 ## Addresses inside a file
 

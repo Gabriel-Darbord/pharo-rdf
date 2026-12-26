@@ -222,13 +222,15 @@ LDTermReader >> readLanguageTag [
 
 { #category : 'terms' }
 LDTermReader >> readLiteral [
-	"A string, with its language or its datatype."
+	"A string, with its language or its datatype. There can be spaces between them."
 
 	| text |
 	text := self readString.
+	self skipBetweenTokens.
 	(source skipIf: $@) ifTrue: [ ^ LDLiteral string: text language: self readLanguageTag ].
 	(source peek = $^ and: [ (source peekAt: 1) = $^ ]) ifTrue: [
 			source skip: 2.
+			self skipBetweenTokens.
 			^ LDLiteral lexical: text datatype: self readDatatype ].
 	^ LDLiteral string: text
 ]
@@ -457,4 +459,11 @@ LDTermReader >> readWord [
 	^ (next isNotNil and: [ LDCharacters isNameStart: next ])
 		  ifTrue: [ self readDottedName ]
 		  ifFalse: [ '' ]
+]
+
+{ #category : 'terms' }
+LDTermReader >> skipBetweenTokens [
+	"Go over what can stand between two parts of a literal."
+
+	source skipSpaces
 ]

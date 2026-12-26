@@ -117,6 +117,15 @@ LDQueryTest >> testBindAndValues [
 ]
 
 { #category : 'tests' }
+LDQueryTest >> testColumnNamedTwice [
+
+	| answer |
+	answer := self query: 'SELECT ?a ?b ?a { VALUES (?a ?b) { (1 2) } }'.
+	self assert: answer variables asArray equals: #( 'a' 'b' ).
+	self assert: (answer first values collect: [ :each | each value ] as: Array) equals: #( 1 2 )
+]
+
+{ #category : 'tests' }
 LDQueryTest >> testConstruct [
 
 	| answer |
@@ -254,6 +263,20 @@ LDQueryTest >> testOrderOfAllKinds [
 ]
 
 { #category : 'tests' }
+LDQueryTest >> testPartsOfTheEndOfADay [
+	"Hour 24 is the beginning of the next day."
+
+	| answer |
+	answer := self query: 'PREFIX xsd: <http://www.w3.org/2001/XMLSchema#>
+		SELECT (YEAR(?d) AS ?y) (MONTH(?d) AS ?m) (DAY(?d) AS ?a) (HOURS(?d) AS ?h) (STR(xsd:dateTime(STR(?d))) AS ?c)
+		{ VALUES ?d { "2020-12-31T24:00:00"^^xsd:dateTime "2020-02-28T24:00:00Z"^^xsd:dateTime } }'.
+	self
+		assert: (answer rows collect: [ :row | row collect: [ :each | each value ] as: Array ] as: Array)
+		equals: #( #( 2021 1 1 0 '2021-01-01T00:00:00' ) #( 2020 2 29 0 '2020-02-29T00:00:00Z' ) ).
+	self assert: (self query: 'ASK { FILTER (HOURS("24:00:00"^^<http://www.w3.org/2001/XMLSchema#time>) = 0) }')
+]
+
+{ #category : 'tests' }
 LDQueryTest >> testPaths [
 
 	self assertCollection: (self values: #y of: 'SELECT ?y { :bo :knows+ ?y }') hasSameElements: #( 'cy' 'ada' 'bo' ).
@@ -281,6 +304,14 @@ LDQueryTest >> testServe [
 					          self assert: iri localName equals: 'server'.
 					          query runOn: graph ] ].
 	self assert: (answer valuesOf: #o) equals: { 17 asRdfTerm }
+]
+
+{ #category : 'tests' }
+LDQueryTest >> testSpacesInALiteral [
+
+	self assert: (self query: 'SELECT ("x" @en AS ?a) ("x" ^^ :c AS ?b) {}') first values asArray equals: {
+			(LDLiteral string: 'x' language: 'en').
+			(LDLiteral lexical: 'x' datatype: 'http://example.org/c' asIri) }
 ]
 
 { #category : 'tests' }

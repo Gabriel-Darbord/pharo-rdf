@@ -95,7 +95,8 @@ LDDatatypeTest >> testMomentsCompare [
 		((self literal: '2026-12-25T24:00:00' of: #dateTime) hasSameValueAs: (self literal: '2026-12-26T00:00:00' of: #dateTime)).
 	self assert: ((self literal: '2026-12-25' of: #date) isValueLessThan: (self literal: '2026-12-26' of: #date)).
 	self assert: ((self literal: 'P1M' of: #duration) isValueLessThan: (self literal: 'P30D' of: #duration)) isNil.
-	self assert: ((self literal: 'P12M' of: #duration) hasSameValueAs: (self literal: 'P1Y' of: #duration))
+	self assert: ((self literal: 'P12M' of: #duration) hasSameValueAs: (self literal: 'P1Y' of: #duration)).
+	self assert: ((self literal: '24:00:00' of: #time) hasSameValueAs: (self literal: '00:00:00' of: #time))
 ]
 
 { #category : 'tests' }

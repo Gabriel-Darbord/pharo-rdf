@@ -100,6 +100,18 @@ LDMoment >> day: anInteger [
 	day := anInteger
 ]
 
+{ #category : 'calendar' }
+LDMoment >> goToNextDay [
+
+	day := day + 1.
+	day > (self class daysInMonth: month year: year) ifFalse: [ ^ self ].
+	day := 1.
+	month := month + 1.
+	month > 12 ifFalse: [ ^ self ].
+	month := 1.
+	year := year + 1
+]
+
 { #category : 'accessing' }
 LDMoment >> hour [
 

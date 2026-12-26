@@ -1001,10 +1001,11 @@ LDSparqlReader >> readNode [
 
 { #category : 'nodes' }
 LDSparqlReader >> readOnlyTerm [
-	"The whole text is one term."
+	"The text is one term and a point. Without the point, a comment could hide the end of a damaged text."
 
 	| term |
 	term := self readTerm.
+	(self skipIfNext: $.) ifFalse: [ source signalExpected: 'the end of the term' ].
 	self needEnd.
 	^ term
 ]

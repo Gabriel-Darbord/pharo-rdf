@@ -15,17 +15,57 @@ LDTsvResultReader >> cellsOf: aLine [
 	^ aLine ifEmpty: [ #(  ) ] ifNotEmpty: [ Character tab split: aLine ]
 ]
 
+{ #category : 'private' }
+LDTsvResultReader >> labelFrom: aCell [
+	"Servers use more characters in a label than the standard allows, but no space."
+
+	| label |
+	label := aCell allButFirst: 2.
+	(label isEmpty or: [ label anySatisfy: [ :each | each isSeparator ] ]) ifTrue: [
+		LDError signal: 'This is no blank node: ' , aCell printString ].
+	^ label
+]
+
+{ #category : 'private' }
+LDTsvResultReader >> linesOf: aString [
+	"A line can end with CR and LF. A CR at any other place is a fault, and it stays in the line."
+
+	| lines |
+	lines := Character lf split: aString.
+	lines last ifEmpty: [ lines := lines allButLast ].
+	^ lines collect: [ :each |
+			  (each endsWith: String cr)
+				  ifTrue: [ each allButLast ]
+				  ifFalse: [ each ] ]
+]
+
+{ #category : 'private' }
+LDTsvResultReader >> nameFrom: aCell [
+
+	| name |
+	name := (LDSparqlReader on: aCell) readVariable name.
+	aCell = ('?' , name) ifFalse: [ LDError signal: 'The first line must have names such as ?x, but it has ' , aCell printString ].
+	^ name
+]
+
+{ #category : 'private' }
+LDTsvResultReader >> namesFrom: cells [
+
+	| names |
+	names := cells collect: [ :each | self nameFrom: each ].
+	names asSet size = names size ifFalse: [ LDError signal: 'The first line has one name twice.' ].
+	^ names
+]
+
 { #category : 'reading' }
 LDTsvResultReader >> read: aStringOrStream [
 
 	| lines names |
-	lines := Character lf split: ((self contentsOf: aStringOrStream) copyWithout: Character cr).
-	lines last ifEmpty: [ lines := lines allButLast ].
+	lines := self linesOf: (self contentsOf: aStringOrStream).
 	lines ifEmpty: [ LDError signal: 'The first line with the names is not there.' ].
-	names := self cellsOf: lines first.
-	names do: [ :each | (each beginsWith: '?') ifFalse: [ LDError signal: 'The first line must have names such as ?x.' ] ].
+	names := self namesFrom: (self cellsOf: lines first).
 	^ LDSolutions
-		  variables: (names collect: [ :each | each allButFirst ])
+		  variables: names
 		  rows: (lines allButFirst collect: [ :each | self termsOf: (self cellsOf: each) count: names size ])
 ]
 
@@ -33,8 +73,8 @@ LDTsvResultReader >> read: aStringOrStream [
 LDTsvResultReader >> termFrom: aString [
 
 	aString ifEmpty: [ ^ nil ].
-	(aString beginsWith: '_:') ifTrue: [ ^ self nodeLabeled: (aString allButFirst: 2) ].
-	^ (LDSparqlReader on: aString) readOnlyTerm
+	(aString beginsWith: '_:') ifTrue: [ ^ self nodeLabeled: (self labelFrom: aString) ].
+	^ (LDSparqlReader on: aString , ' .') readOnlyTerm
 ]
 
 { #category : 'private' }
