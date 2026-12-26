@@ -91,6 +91,23 @@ LDResultFormatTest >> testCsv [
 ]
 
 { #category : 'tests' }
+LDResultFormatTest >> testDamagedJson [
+	"None of these can be read without the loss of a value."
+
+	| json start |
+	json := LDResultFormat json.
+	start := '{"head":{"vars":["a"]},"results":{"bindings":[{'.
+	self assert: (json read: start , '"a":{"type":"literal","value":"1"}}]}} ' , String crlf) rows equals: { { '1' asRdfTerm } }.
+	#( '"b":{"type":"literal","value":"1"}}]}}' '"a":{"type":"literal","value":"1"},"a":{"type":"literal","value":"2"}}]}}'
+	   '"a":{"type":"literal","value":"1","value":"2"}}]}}' '"a":{"type":"literal","value":"1","lang":"fr"}}]}}'
+	   '"a":{"type":"literal","value":"1","xml:lang":"fr","datatype":"http://a.org/b"}}]}}'
+	   '"a":{"type":"xliteral","value":"1"}}]}}' '"a":{"type":"literal","value":"1"}}]}}{}'
+	   '"a":{"type":"literal","value":"1"}}]},"boolean":true}' ) do: [ :each |
+		self should: [ json read: start , each ] raise: LDError ].
+	self should: [ json read: '{"head":{},"boolean":true} {"head":{},"boolean":false}' ] raise: LDError
+]
+
+{ #category : 'tests' }
 LDResultFormatTest >> testDamagedTsv [
 
 	| tsv |
@@ -108,6 +125,15 @@ LDResultFormatTest >> testFind [
 		assert: (LDResultFormat forMediaType: 'application/sparql-results+json; charset=utf-8') name
 		equals: LDResultFormat json name.
 	self should: [ LDResultFormat forMediaType: 'image/png' ] raise: LDError
+]
+
+{ #category : 'tests' }
+LDResultFormatTest >> testJsonWithANameTwice [
+
+	self
+		assert:
+		(LDResultFormat json read: '{"head":{"vars":["a","a"]},"results":{"bindings":[{"a":{"type":"literal","value":"1"}}]}}') rows
+		equals: { { '1' asRdfTerm } }
 ]
 
 { #category : 'tests' }

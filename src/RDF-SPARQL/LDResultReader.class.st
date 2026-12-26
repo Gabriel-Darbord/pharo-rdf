@@ -32,10 +32,13 @@ LDResultReader >> initialize [
 { #category : 'private' }
 LDResultReader >> literal: aString language: aLanguageOrNil datatype: anAddressOrNil [
 
-	aLanguageOrNil ifNotNil: [ ^ LDLiteral string: aString language: aLanguageOrNil ].
-	^ anAddressOrNil
-		  ifNil: [ LDLiteral string: aString ]
-		  ifNotNil: [ LDLiteral lexical: aString datatype: (LDIri from: anAddressOrNil) ]
+	| datatype |
+	datatype := anAddressOrNil ifNotNil: [ LDIri from: anAddressOrNil ].
+	aLanguageOrNil ifNotNil: [
+			(datatype isNil or: [ datatype = LDRdf langString ]) ifFalse: [
+				LDError signal: 'A text with a language cannot have the type ' , anAddressOrNil ].
+			^ LDLiteral string: aString language: aLanguageOrNil ].
+	^ datatype ifNil: [ LDLiteral string: aString ] ifNotNil: [ LDLiteral lexical: aString datatype: datatype ]
 ]
 
 { #category : 'reading' }

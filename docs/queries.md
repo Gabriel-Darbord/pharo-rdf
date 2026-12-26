@@ -103,6 +103,9 @@ answer := graph query: 'SELECT ?x ?age { ?x ?p ?age }'.
 `read:` reads JSON, XML and TSV. CSV cannot be read back, as it does not say what
 is an IRI and what is a text.
 
+The text of an answer must be whole. A text that is cut, that goes on after its end,
+or that has a value for an unknown variable gives an `LDError`.
+
 ## Speed
 
 The patterns are put in order before the query runs: first those that find few
